@@ -1,0 +1,157 @@
+import uuid
+from calendar import monthrange
+from datetime import date
+from fastapi import HTTPException, status
+from sqlalchemy import distinct, func, select, update
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.ai.categorizer import categorize_expense
+from app.models.category import Category
+from app.models.expense import Expense
+from app.schemas.expense import ExpenseCreate, ExpenseResponse, ExpenseUpdate
+
+
+def _month_range(month: int, year: int) -> tuple[date, date]:
+    last_day = monthrange(year, month)[1]
+    return date(year, month, 1), date(year, month, last_day)
+
+
+async def create_expense(
+    db: AsyncSession, user_id: str, data: ExpenseCreate
+) -> ExpenseResponse:
+    """Insert a new expense. Auto-categorizes via HuggingFace if category_id is not provided."""
+    user_uuid = uuid.UUID(user_id)
+    category_id = data.category_id
+    ai_categorized = False
+
+    if category_id is None:
+        result = await db.execute(
+            select(Category).where(
+                (Category.user_id == user_uuid) | (Category.user_id.is_(None))
+            )
+        )
+        categories = result.scalars().all()
+        category_names = [c.name for c in categories]
+        best_name = await categorize_expense(data.description, category_names)
+        match = next((c for c in categories if c.name == best_name), None)
+        if match:
+            category_id = match.id
+            ai_categorized = True
+
+    expense = Expense(
+        user_id=user_uuid,
+        category_id=category_id,
+        amount=data.amount,
+        description=data.description,
+        note=data.note,
+        date=data.date,
+        is_recurring=data.is_recurring,
+        recurrence_pattern=data.recurrence_pattern,
+        ai_categorized=ai_categorized,
+    )
+    db.add(expense)
+    await db.commit()
+    await db.refresh(expense)
+    return ExpenseResponse.model_validate(expense)
+
+
+async def get_expenses(
+    db: AsyncSession,
+    user_id: str,
+    month: int,
+    year: int,
+    category_id: uuid.UUID | None = None,
+) -> list[ExpenseResponse]:
+    """Return expenses for a user filtered by month/year, optionally by category."""
+    user_uuid = uuid.UUID(user_id)
+    first, last = _month_range(month, year)
+    stmt = (
+        select(Expense)
+        .where(
+            Expense.user_id == user_uuid,
+            Expense.date >= first,
+            Expense.date <= last,
+        )
+        .order_by(Expense.date.desc())
+    )
+    if category_id is not None:
+        stmt = stmt.where(Expense.category_id == category_id)
+    result = await db.execute(stmt)
+    return [ExpenseResponse.model_validate(e) for e in result.scalars().all()]
+
+
+async def update_expense(
+    db: AsyncSession,
+    user_id: str,
+    expense_id: uuid.UUID,
+    data: ExpenseUpdate,
+) -> ExpenseResponse:
+    """Update an expense. Raises 404 if not found, 403 if owned by another user."""
+    user_uuid = uuid.UUID(user_id)
+    result = await db.execute(select(Expense).where(Expense.id == expense_id))
+    expense = result.scalar_one_or_none()
+    if expense is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Expense not found")
+    if expense.user_id != user_uuid:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Not your expense")
+
+    for field, value in data.model_dump(exclude_unset=True).items():
+        setattr(expense, field, value)
+
+    await db.commit()
+    await db.refresh(expense)
+    return ExpenseResponse.model_validate(expense)
+
+
+async def delete_expense(
+    db: AsyncSession, user_id: str, expense_id: uuid.UUID
+) -> None:
+    """Hard-delete an expense. Raises 404 if not found, 403 if owned by another user."""
+    user_uuid = uuid.UUID(user_id)
+    result = await db.execute(select(Expense).where(Expense.id == expense_id))
+    expense = result.scalar_one_or_none()
+    if expense is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Expense not found")
+    if expense.user_id != user_uuid:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Not your expense")
+    await db.delete(expense)
+    await db.commit()
+
+
+async def detect_recurring(
+    db: AsyncSession, user_id: str
+) -> list[ExpenseResponse]:
+    """
+    Find expenses whose description appears in 2+ distinct calendar months and
+    mark them is_recurring=True. Returns all flagged expenses.
+    """
+    user_uuid = uuid.UUID(user_id)
+    recurring_desc_stmt = (
+        select(Expense.description)
+        .where(Expense.user_id == user_uuid)
+        .group_by(Expense.description)
+        .having(func.count(distinct(func.date_trunc("month", Expense.date))) >= 2)
+    )
+    result = await db.execute(recurring_desc_stmt)
+    recurring_descriptions = [row[0] for row in result.all()]
+
+    if not recurring_descriptions:
+        return []
+
+    await db.execute(
+        update(Expense)
+        .where(
+            Expense.user_id == user_uuid,
+            Expense.description.in_(recurring_descriptions),
+        )
+        .values(is_recurring=True)
+    )
+    await db.commit()
+
+    flagged = await db.execute(
+        select(Expense).where(
+            Expense.user_id == user_uuid,
+            Expense.description.in_(recurring_descriptions),
+        )
+    )
+    return [ExpenseResponse.model_validate(e) for e in flagged.scalars().all()]

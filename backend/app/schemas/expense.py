@@ -1,0 +1,59 @@
+from __future__ import annotations
+
+import uuid
+from datetime import date, datetime
+from decimal import Decimal
+from typing import Optional
+
+from pydantic import BaseModel, ConfigDict, field_validator
+
+
+class ExpenseCreate(BaseModel):
+    category_id: Optional[uuid.UUID] = None
+    amount: Decimal
+    description: str
+    note: Optional[str] = None
+    date: date
+    is_recurring: bool = False
+    recurrence_pattern: Optional[str] = None
+
+    @field_validator("amount")
+    @classmethod
+    def amount_must_be_positive(cls, v: Decimal) -> Decimal:
+        if v <= 0:
+            raise ValueError("amount must be positive")
+        return v
+
+
+class ExpenseUpdate(BaseModel):
+    category_id: Optional[uuid.UUID] = None
+    amount: Optional[Decimal] = None
+    description: Optional[str] = None
+    note: Optional[str] = None
+    date: Optional[date] = None
+    is_recurring: Optional[bool] = None
+    recurrence_pattern: Optional[str] = None
+
+    @field_validator("amount")
+    @classmethod
+    def amount_must_be_positive(cls, v: Optional[Decimal]) -> Optional[Decimal]:
+        if v is not None and v <= 0:
+            raise ValueError("amount must be positive")
+        return v
+
+
+class ExpenseResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    user_id: uuid.UUID
+    category_id: Optional[uuid.UUID]
+    amount: Decimal
+    description: str
+    note: Optional[str]
+    date: date
+    is_recurring: bool
+    recurrence_pattern: Optional[str]
+    ai_categorized: bool
+    created_at: datetime
+    updated_at: datetime

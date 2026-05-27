@@ -1,0 +1,15 @@
+fastapi
+uvicorn[standard]
+sqlalchemy
+alembic
+asyncpg
+python-dotenv
+httpx
+redis
+anthropic
+pydantic
+pydantic[email]
+pydantic-settings
+python-jose[cryptography]
+supabase
+psycopg2-binary
