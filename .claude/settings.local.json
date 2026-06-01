@@ -1,7 +1,0 @@
-{
-  "permissions": {
-    "allow": [
-      "PowerShell(Get-ChildItem \"d:\\\\Personal-Projects\\\\Orba\" -Recurse | Select-Object FullName | ForEach-Object { $_.FullName.Replace\\(\"d:\\\\Personal-Projects\\\\Orba\\\\\", \"\"\\) })"
-    ]
-  }
-}

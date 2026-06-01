@@ -17,15 +17,15 @@ branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 
 DEFAULT_CATEGORIES = [
-    {"name": "Groceries",     "icon": "shopping-cart",   "color": "#C8F135"},
+    {"name": "Groceries",     "icon": "shopping-cart",   "color": "#44CC88"},
     {"name": "Dining",        "icon": "tools-kitchen-2", "color": "#FFB830"},
-    {"name": "Transport",     "icon": "car",             "color": "#FFB830"},
+    {"name": "Transport",     "icon": "car",             "color": "#FF8C42"},
     {"name": "Entertainment", "icon": "device-gamepad",  "color": "#A78BFA"},
     {"name": "Health",        "icon": "heartbeat",       "color": "#FF6B6B"},
-    {"name": "Shopping",      "icon": "shirt",           "color": "#A78BFA"},
+    {"name": "Shopping",      "icon": "shirt",           "color": "#E879F9"},
     {"name": "Utilities",     "icon": "bolt",            "color": "#3FEFCF"},
-    {"name": "Travel",        "icon": "plane",           "color": "#3FEFCF"},
-    {"name": "Education",     "icon": "book",            "color": "#C8F135"},
+    {"name": "Travel",        "icon": "plane",           "color": "#5B9EFF"},
+    {"name": "Education",     "icon": "book",            "color": "#7CDB6F"},
     {"name": "Other",         "icon": "dots-circle",     "color": "#6B6E88"},
 ]
 

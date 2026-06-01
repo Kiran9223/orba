@@ -42,24 +42,40 @@ Built for 2 personal users (Android + iOS).
 - No API keys in mobile code ever
 - Use React Navigation for routing
 
-## Design system — Orba theme
+## Design system — Orba dual theme
+
+### Light mode — Crayon World
+Background:  #FFFBEE
+Card:        #FFFFFF
+Outline:     #1A1A1A (bold toon borders + shadows)
+Shadow:      4px 4px 0 #1A1A1A
+Primary:     #44CC88 (green — actions, income, positive)
+Highlight:   #FFD966 (yellow — tags, badges)
+Expense:     #EE3333
+Warning:     #FF9900
+AI/Couple:   #7C6FF7
+
+### Dark mode — Soft Gold
 Background:  #0E0F1A
 Surface:     #16172A
 Card:        #1E2035
-Border:      #C8F135 (lime — toon outline on key cards)
+Outline:     #F5C842 (gold — toon borders on key cards)
 Border soft: #2A2D4A
+Shadow:      3px 3px 0 #AA880055
+Primary:     #F5C842 (gold — actions, income, positive)
+Expense:     #FF6B6B (coral)
+Warning:     #FFB830 (amber)
+AI/Couple:   #A78BFA (violet)
+Highlight:   #3FEFCF (cyan)
 Text:        #F0F0F5
 Muted:       #6B6E88
 
-Accent colors (each has a role — stick to it):
-Lime    #C8F135 — primary actions, income, positive
-Coral   #FF6B6B — expenses, danger, over budget
-Violet  #A78BFA — couple mode, AI features
-Cyan    #3FEFCF — AI insights, data highlights
-Amber   #FFB830 — warnings, budget alerts
-
-Card style: border 2px solid accent, border-radius 18px,
-            box-shadow 4px 4px 0 accent@30% opacity
+### Toon card rules (both modes)
+- Key cards: 2px solid border in primary color + toon shadow
+- Soft cards: 1.5px border in borderSoft, no shadow
+- Border radius: 16–18px on cards, 999px on pills/buttons
+- Font weights: 900 for numbers, 800 for labels, 600 for secondary
+- Mode switching: useColorScheme() hook, no manual toggle needed
 
 ## Build order (feature by feature)
 1. Money tracker (current)

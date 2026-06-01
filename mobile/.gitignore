@@ -1,0 +1,52 @@
+# Mobile-specific ignores (root .gitignore also applies to the monorepo)
+
+# Dependencies
+node_modules/
+
+# Expo
+.expo/
+.expo-shared/
+dist/
+web-build/
+expo-env.d.ts
+.metro-health-check*
+
+# Local env (templates like .env.example should be committed)
+.env
+.env.*
+!.env.example
+
+# Native (regenerate with `npx expo prebuild` / `expo run:android`)
+/ios
+/android
+
+# Signing & secrets
+*.orig.*
+*.jks
+*.p8
+*.p12
+*.key
+*.pem
+*.mobileprovision
+*.keystore
+
+# Debug
+npm-debug.*
+yarn-debug.*
+yarn-error.*
+pnpm-debug.log*
+
+# TypeScript
+*.tsbuildinfo
+
+# Kotlin (Android)
+.kotlin/
+
+# macOS
+.DS_Store
+
+# Local Claude/Cursor settings
+.claude/
+
+# EAS local overrides
+.eas/

@@ -47,6 +47,9 @@ class BudgetStatusResponse(BaseModel):
     id: uuid.UUID
     user_id: uuid.UUID
     category_id: uuid.UUID
+    category_name: str
+    category_icon: str
+    category_color: str
     amount_limit: Decimal
     period: str
     amount_spent: Decimal

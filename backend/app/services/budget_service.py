@@ -8,6 +8,7 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.budget import Budget
+from app.models.category import Category
 from app.models.expense import Expense
 from app.schemas.budget import BudgetCreate, BudgetResponse, BudgetStatusResponse
 
@@ -67,6 +68,11 @@ async def get_budget_status(
 
     statuses: list[BudgetStatusResponse] = []
     for budget in budgets:
+        cat_result = await db.execute(
+            select(Category).where(Category.id == budget.category_id)
+        )
+        category = cat_result.scalar_one_or_none()
+
         spent_result = await db.execute(
             select(func.coalesce(func.sum(Expense.amount), Decimal("0"))).where(
                 Expense.user_id == user_uuid,
@@ -86,6 +92,9 @@ async def get_budget_status(
                 id=budget.id,
                 user_id=budget.user_id,
                 category_id=budget.category_id,
+                category_name=category.name if category else "Unknown",
+                category_icon=category.icon if category else "dots-circle",
+                category_color=category.color if category else "#6B6E88",
                 amount_limit=budget.amount_limit,
                 period=budget.period,
                 amount_spent=amount_spent,

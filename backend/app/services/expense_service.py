@@ -33,10 +33,17 @@ async def create_expense(
         categories = result.scalars().all()
         category_names = [c.name for c in categories]
         best_name = await categorize_expense(data.description, category_names)
-        match = next((c for c in categories if c.name == best_name), None)
+        match = next(
+            (c for c in categories if c.name.lower() == best_name.lower()),
+            None,
+        )
         if match:
             category_id = match.id
-            ai_categorized = True
+            ai_categorized = best_name.lower() != "other"
+        elif category_id is None:
+            fallback = next((c for c in categories if c.name.lower() == "other"), None)
+            if fallback:
+                category_id = fallback.id
 
     expense = Expense(
         user_id=user_uuid,

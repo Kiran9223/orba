@@ -106,6 +106,8 @@ async def get_monthly_summary(
     ]
 
     return MonthlySummaryResponse(
+        month=month,
+        year=year,
         total_spent=total_spent,
         total_income=total_income,
         net_cashflow=net_cashflow,
@@ -115,18 +117,24 @@ async def get_monthly_summary(
 
 
 async def get_cashflow_trend(
-    db: AsyncSession, user_id: str, months: int = 6
+    db: AsyncSession,
+    user_id: str,
+    months: int = 6,
+    end_month: int | None = None,
+    end_year: int | None = None,
 ) -> list[CashflowEntryResponse]:
     """
-    Return the last N calendar months of income/spent/net,
-    ordered from oldest to most recent (for chart rendering).
+    Return N calendar months of income/spent/net ending at end_month/end_year
+    (defaults to current month), ordered oldest → newest for chart rendering.
     """
     user_uuid = uuid.UUID(user_id)
     today = date.today()
-    current_month, current_year = today.month, today.year
+    if end_month is not None and end_year is not None:
+        m, y = end_month, end_year
+    else:
+        m, y = today.month, today.year
 
     trend: list[CashflowEntryResponse] = []
-    m, y = current_month, current_year
     for _ in range(months):
         spent = await _total_spent(db, user_uuid, m, y)
         income = await _total_income(db, user_uuid, m, y)
