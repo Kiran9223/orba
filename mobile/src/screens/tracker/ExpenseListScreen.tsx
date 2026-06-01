@@ -275,19 +275,6 @@ export default function ExpenseListScreen({ navigation }: any) {
           sections.length === 0 ? styles.listContentEmpty : styles.listContent
         }
       />
-
-      {/* FAB */}
-      <TouchableOpacity
-        style={[
-          styles.fab,
-          { backgroundColor: theme.colors.primary, borderColor: theme.colors.outline },
-          theme.shadow(theme.colors.outline),
-        ]}
-        onPress={() => navigation.navigate('AddExpenseModal')}
-        activeOpacity={0.85}
-      >
-        <Text style={[styles.fabText, { color: theme.mode === 'dark' ? '#0E0F1A' : '#fff' }]}>+</Text>
-      </TouchableOpacity>
     </Screen>
   );
 }
@@ -307,8 +294,8 @@ const styles = StyleSheet.create({
     paddingTop: 32,
     paddingBottom: 48,
   },
-  listContent: { paddingHorizontal: 16, paddingBottom: 100, flexGrow: 1 },
-  listContentEmpty: { paddingHorizontal: 16, paddingBottom: 100, flexGrow: 0 },
+  listContent: { paddingHorizontal: 16, paddingBottom: 24, flexGrow: 1 },
+  listContentEmpty: { paddingHorizontal: 16, paddingBottom: 24, flexGrow: 0 },
   allChip: {
     paddingHorizontal: 14,
     paddingVertical: 8,
@@ -349,16 +336,4 @@ const styles = StyleSheet.create({
   expenseCat: { fontSize: 12, fontWeight: '600', marginTop: 2 },
   emptyEmoji: { fontSize: 40, marginBottom: 12 },
   emptyText: { fontSize: 15, fontWeight: '600' },
-  fab: {
-    position: 'absolute',
-    bottom: 24,
-    right: 24,
-    width: 56,
-    height: 56,
-    borderRadius: 28,
-    borderWidth: 2,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  fabText: { fontSize: 28, fontWeight: '900', lineHeight: 32 },
 });

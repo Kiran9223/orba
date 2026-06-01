@@ -1,10 +1,11 @@
-import { useFocusEffect } from '@react-navigation/native';
+import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import React, { useCallback, useState } from 'react';
 import {
   ActivityIndicator,
   FlatList,
   StyleSheet,
   Text,
+  TouchableOpacity,
   View,
 } from 'react-native';
 import { PolarChart, Pie } from 'victory-native';
@@ -25,6 +26,7 @@ const now = new Date();
 
 export default function SummaryScreen() {
   const theme = useTheme();
+  const navigation = useNavigation();
   const [month, setMonth] = useState(now.getMonth() + 1);
   const [year, setYear] = useState(now.getFullYear());
   const [summary, setSummary] = useState<MonthlySummaryResponse | null>(null);
@@ -63,6 +65,14 @@ export default function SummaryScreen() {
 
   return (
     <Screen>
+      <View style={styles.topBar}>
+        <TouchableOpacity onPress={() => navigation.goBack()} hitSlop={12}>
+          <Text style={[styles.back, { color: theme.colors.primary }]}>← Back</Text>
+        </TouchableOpacity>
+        <Text style={[styles.screenTitle, { color: theme.colors.text }]}>Summary</Text>
+        <View style={styles.backSpacer} />
+      </View>
+
       <MonthSelector
         month={month}
         year={year}
@@ -161,6 +171,26 @@ export default function SummaryScreen() {
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
+  topBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 16,
+    paddingTop: 4,
+    paddingBottom: 4,
+  },
+  back: {
+    fontSize: 15,
+    fontWeight: '800',
+    minWidth: 64,
+  },
+  screenTitle: {
+    fontSize: 17,
+    fontWeight: '900',
+  },
+  backSpacer: {
+    minWidth: 64,
+  },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   listContent: { paddingHorizontal: 16, paddingBottom: 32 },
   row: { flexDirection: 'row', gap: 12, marginVertical: 12 },

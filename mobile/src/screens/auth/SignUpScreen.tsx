@@ -14,6 +14,7 @@ import { useAuth } from '../../store/authStore';
 import { signUp } from '../../api/auth';
 import { getApiErrorMessage } from '../../api/errors';
 import Screen from '../../components/Screen';
+import ThemeSwitcher from '../../components/ThemeSwitcher';
 import ToonButton from '../../components/ToonButton';
 import { useTheme } from '../../theme';
 
@@ -65,6 +66,8 @@ export default function SignUpScreen({ navigation }: any) {
             Join Orba and track your finances
           </Text>
         </View>
+
+        <ThemeSwitcher compact />
 
         <View style={styles.form}>
           <TextInput

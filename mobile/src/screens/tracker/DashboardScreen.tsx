@@ -23,6 +23,7 @@ import CategoryIcon from '../../components/CategoryIcon';
 import MonthSelector from '../../components/MonthSelector';
 import Screen from '../../components/Screen';
 import ToonCard from '../../components/ToonCard';
+import { openSummary } from '../../navigation/openSummary';
 import { useAuth } from '../../store/authStore';
 import { categoryColor } from '../../constants/categoryColors';
 import { useTheme } from '../../theme';
@@ -35,7 +36,8 @@ const now = new Date();
 
 export default function DashboardScreen({ navigation }: Props) {
   const theme = useTheme();
-  const { email, clearAuth } = useAuth();
+  const { email } = useAuth();
+  const displayName = email?.split('@')[0] ?? 'there';
   const [month, setMonth] = useState(now.getMonth() + 1);
   const [year, setYear] = useState(now.getFullYear());
   const [summary, setSummary] = useState<MonthlySummaryResponse | null>(null);
@@ -71,12 +73,6 @@ export default function DashboardScreen({ navigation }: Props) {
       load();
     }, [load]),
   );
-
-  const displayName = email?.split('@')[0] ?? 'there';
-
-  const handleLogout = () => {
-    void clearAuth();
-  };
 
   const onRefresh = () => { setRefreshing(true); load(true); };
 
@@ -118,20 +114,15 @@ export default function DashboardScreen({ navigation }: Props) {
           <>
             {/* Header */}
             <View style={styles.headerRow}>
-              <View style={{ flex: 1 }}>
-                <Text style={[styles.greeting, { color: theme.colors.text }]}>
-                  Hey {displayName} 👋
-                </Text>
-                <Text style={[styles.period, { color: theme.colors.muted }]}>
-                  {new Date(year, month - 1).toLocaleString('default', {
-                    month: 'long',
-                    year: 'numeric',
-                  })}
-                </Text>
-              </View>
-              <TouchableOpacity onPress={handleLogout} hitSlop={12}>
-                <Text style={[styles.logout, { color: theme.colors.muted }]}>Log out</Text>
-              </TouchableOpacity>
+              <Text style={[styles.greeting, { color: theme.colors.text }]}>
+                Hey {displayName} 👋
+              </Text>
+              <Text style={[styles.period, { color: theme.colors.muted }]}>
+                {new Date(year, month - 1).toLocaleString('default', {
+                  month: 'long',
+                  year: 'numeric',
+                })}
+              </Text>
             </View>
 
             {/* Summary cards row */}
@@ -167,6 +158,25 @@ export default function DashboardScreen({ navigation }: Props) {
                 {summary.vs_last_month_pct.toFixed(1)}% vs last month
               </Text>
             )}
+
+            <TouchableOpacity
+              activeOpacity={0.85}
+              onPress={() => openSummary(navigation)}
+            >
+              <ToonCard soft accent={theme.colors.ai} style={styles.summaryLink}>
+                <View style={styles.summaryLinkRow}>
+                  <Text style={[styles.summaryLinkTitle, { color: theme.colors.text }]}>
+                    Monthly summary
+                  </Text>
+                  <Text style={[styles.summaryLinkChevron, { color: theme.colors.muted }]}>
+                    ›
+                  </Text>
+                </View>
+                <Text style={[styles.summaryLinkSub, { color: theme.colors.muted }]}>
+                  Category breakdown & donut chart
+                </Text>
+              </ToonCard>
+            </TouchableOpacity>
 
             <ToonCard soft style={styles.chartCard}>
               <Text style={[styles.sectionTitle, { color: theme.colors.text }]}>
@@ -223,19 +233,6 @@ export default function DashboardScreen({ navigation }: Props) {
         }
         contentContainerStyle={styles.listContent}
       />
-
-      {/* FAB */}
-      <TouchableOpacity
-        style={[
-          styles.fab,
-          { backgroundColor: theme.colors.primary, borderColor: theme.colors.outline },
-          theme.shadow(theme.colors.outline),
-        ]}
-        onPress={() => navigation.navigate('AddExpenseModal')}
-        activeOpacity={0.85}
-      >
-        <Text style={styles.fabText}>+</Text>
-      </TouchableOpacity>
     </Screen>
   );
 }
@@ -243,16 +240,22 @@ export default function DashboardScreen({ navigation }: Props) {
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  listContent: { paddingHorizontal: 16, paddingBottom: 100 },
-  headerRow: {
+  listContent: { paddingHorizontal: 16, paddingBottom: 32 },
+  summaryLink: { marginBottom: 16 },
+  summaryLinkRow: {
     flexDirection: 'row',
-    alignItems: 'flex-start',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  summaryLinkTitle: { fontSize: 15, fontWeight: '800' },
+  summaryLinkChevron: { fontSize: 22, fontWeight: '700' },
+  summaryLinkSub: { fontSize: 12, fontWeight: '600', marginTop: 4 },
+  headerRow: {
     paddingTop: 8,
     paddingBottom: 8,
   },
   greeting: { fontSize: 22, fontWeight: '900' },
   period: { fontSize: 13, fontWeight: '600', marginTop: 2 },
-  logout: { fontSize: 13, fontWeight: '700', marginTop: 4 },
   cardsRow: { flexDirection: 'row', gap: 12, marginVertical: 12 },
   halfCard: { flex: 1 },
   cardLabel: { fontSize: 12, fontWeight: '600', marginBottom: 6 },
@@ -268,16 +271,4 @@ const styles = StyleSheet.create({
   progressFill: { height: 8, borderRadius: 4 },
   budgetPct: { fontSize: 13, fontWeight: '800', marginLeft: 10, minWidth: 38, textAlign: 'right' },
   empty: { textAlign: 'center', marginTop: 20, fontWeight: '600' },
-  fab: {
-    position: 'absolute',
-    bottom: 24,
-    right: 24,
-    width: 56,
-    height: 56,
-    borderRadius: 28,
-    borderWidth: 2,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  fabText: { fontSize: 28, fontWeight: '900', lineHeight: 32 },
 });

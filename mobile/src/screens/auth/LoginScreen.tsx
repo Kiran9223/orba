@@ -14,6 +14,7 @@ import { useAuth } from '../../store/authStore';
 import { login } from '../../api/auth';
 import { getApiErrorMessage } from '../../api/errors';
 import Screen from '../../components/Screen';
+import ThemeSwitcher from '../../components/ThemeSwitcher';
 import ToonButton from '../../components/ToonButton';
 import { useTheme } from '../../theme';
 
@@ -76,6 +77,8 @@ export default function LoginScreen({ navigation }: any) {
             Your financial orbit
           </Text>
         </View>
+
+        <ThemeSwitcher compact />
 
         {/* Inputs */}
         <View style={styles.form}>
