@@ -325,20 +325,20 @@ orba/
 ### Module 3 — Stock Analyzer
 | Step | Task | Status |
 |---|---|---|
-| 1 | Stock search + quote endpoint (Polygon) | ⬜ Pending |
-| 2 | Fundamentals endpoint (yfinance) | ⬜ Pending |
-| 3 | News sentiment (FinBERT + HuggingFace) | ⬜ Pending |
-| 4 | Claude deep analysis endpoint (cached) | ⬜ Pending |
-| 5 | Watchlist CRUD | ⬜ Pending |
-| 6 | Mobile UI (search + chart + analysis) | ⬜ Pending |
+| 1 | Stock search + quote endpoint (Polygon) | ✅ Complete |
+| 2 | Fundamentals endpoint (yfinance) | ✅ Complete |
+| 3 | News sentiment (FinBERT + HuggingFace) | ✅ Complete |
+| 4 | Claude deep analysis endpoint (cached 4h) | ✅ Complete (needs ANTHROPIC_API_KEY) |
+| 5 | Watchlist CRUD | ✅ Complete (`0005`) |
+| 6 | Mobile UI (search + chart + analysis) | ✅ Complete |
 
 ### Module 4 — Daily Picks
 | Step | Task | Status |
 |---|---|---|
-| 1 | Rule-based screener (yfinance data) | ⬜ Pending |
-| 2 | Claude rationale generator (cached daily) | ⬜ Pending |
-| 3 | Picks history + accuracy tracking | ⬜ Pending |
-| 4 | Mobile UI (picks list + rationale) | ⬜ Pending |
+| 1 | Rule-based screener (yfinance data) | ✅ Complete |
+| 2 | Claude rationale generator (cached daily) | ✅ Complete (needs ANTHROPIC_API_KEY; rule fallback) |
+| 3 | Picks history + accuracy tracking | ✅ Complete |
+| 4 | Mobile UI (picks list + rationale) | ✅ Complete |
 
 ### Module 5 — AI Financial Chat
 | Step | Task | Status |

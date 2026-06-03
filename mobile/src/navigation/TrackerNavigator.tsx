@@ -12,6 +12,9 @@ import HoldingDetailScreen from '../screens/wealth/HoldingDetailScreen';
 import AddHoldingModal from '../screens/portfolio/AddHoldingModal';
 import TradeHoldingModal from '../screens/portfolio/TradeHoldingModal';
 import YouScreen from '../screens/you/YouScreen';
+import AnalyzerHomeScreen from '../screens/grow/AnalyzerHomeScreen';
+import DailyPicksScreen from '../screens/grow/DailyPicksScreen';
+import StockDetailScreen from '../screens/grow/StockDetailScreen';
 import { useTheme } from '../theme';
 
 export type TrackerTabParamList = {
@@ -35,6 +38,9 @@ export type TrackerStackParamList = {
   HoldingDetail: { holdingId: string; symbol: string; closed?: boolean };
   Summary: undefined;
   Plan: undefined;
+  AnalyzerHome: undefined;
+  DailyPicks: undefined;
+  StockDetail: { symbol: string };
 };
 
 const Tab = createBottomTabNavigator<TrackerTabParamList>();
@@ -181,6 +187,21 @@ export default function TrackerNavigator() {
       <Stack.Screen
         name="Plan"
         component={BudgetScreen}
+        options={{ presentation: 'card' }}
+      />
+      <Stack.Screen
+        name="AnalyzerHome"
+        component={AnalyzerHomeScreen}
+        options={{ presentation: 'card' }}
+      />
+      <Stack.Screen
+        name="DailyPicks"
+        component={DailyPicksScreen}
+        options={{ presentation: 'card' }}
+      />
+      <Stack.Screen
+        name="StockDetail"
+        component={StockDetailScreen}
         options={{ presentation: 'card' }}
       />
     </Stack.Navigator>

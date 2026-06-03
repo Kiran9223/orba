@@ -78,14 +78,13 @@ Muted:       #6B6E88
 - Mode switching: useColorScheme() hook, no manual toggle needed
 
 ## Build order (feature by feature)
-1. Money tracker (current)
-2. Portfolio tracker
-3. Stock analyzer
-4. Daily picks
-5. AI financial chat
+1. Money tracker ✅
+2. Portfolio tracker ✅
+3. Stock analyzer ✅
+4. Daily picks ✅
+5. AI financial chat (next)
 6. Couple mode
 
 ## Current focus
-Module 2 — Portfolio tracker
-Steps 1–4 backend ✅ | Mobile basics ✅ | Charts + sell flow ⬅ NEXT
-Module 1 step 7 (Railway) still pending
+Module 5 — AI financial chat
+Module 7 — Railway deploy still pending

@@ -5,6 +5,8 @@ from app.models.expense import Expense
 from app.models.holding import Holding, HoldingTransaction
 from app.models.income import Income
 from app.models.user import User
+from app.models.daily_pick import DailyPick, DailyPickBatch
+from app.models.watchlist import WatchlistItem
 
 __all__ = [
     "Base",
@@ -15,4 +17,7 @@ __all__ = [
     "Budget",
     "Holding",
     "HoldingTransaction",
+    "WatchlistItem",
+    "DailyPickBatch",
+    "DailyPick",
 ]

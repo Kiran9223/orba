@@ -26,6 +26,8 @@ import MonthSelector from '../../components/MonthSelector';
 import Screen from '../../components/Screen';
 import ToonCard from '../../components/ToonCard';
 import { openAddTransaction } from '../../navigation/openAddTransaction';
+import { openAnalyzer } from '../../navigation/openAnalyzer';
+import { openDailyPicks } from '../../navigation/openDailyPicks';
 import { openPlan } from '../../navigation/openPlan';
 import { openSummary } from '../../navigation/openSummary';
 import { useAuth } from '../../store/authStore';
@@ -250,11 +252,15 @@ export default function DashboardScreen({ navigation }: Props) {
           icon="🔍"
           title="Stock analyzer"
           subtitle="Charts, fundamentals & sentiment"
+          comingSoon={false}
+          onPress={() => openAnalyzer(navigation)}
         />
         <GrowTeaserCard
           icon="⭐"
           title="Daily picks"
-          subtitle="Top ideas with AI rationale"
+          subtitle="Top 5 screened · AI rationale"
+          comingSoon={false}
+          onPress={() => openDailyPicks(navigation)}
         />
         <GrowTeaserCard
           icon="💬"

@@ -12,43 +12,49 @@ Track what we ship each day. Update this at the end of a session (or start of th
 
 ---
 
-## Progress snapshot (as of 2026-06-02)
+## Progress snapshot (as of 2026-06-01)
 
-Orba is a **financial wellness** app (not expense-only): **Pulse · Spend · (+) · Wealth · You** with Module 1 + Module 2 feature-complete on device over local backend.
+Orba is a **financial wellness** app: **Pulse · Spend · (+) · Wealth · You**. Modules **1–4** are feature-complete on device over a local backend.
 
 | Area | Status |
 |------|--------|
 | **Module 1** — Money tracker | ✅ Backend + mobile verified on device |
-| **Module 2** — Portfolio | ✅ Backend + mobile (quotes, P&L, allocation, performance, buy/sell, closed history) |
-| **UI** — Wellness revamp (Option C) | ✅ Net worth on Pulse; Wealth tab; Grow teasers |
+| **Module 2** — Portfolio | ✅ Quotes, P&L, allocation, performance, buy/sell, closed history |
+| **Module 3** — Stock analyzer | ✅ Search, chart, fundamentals, sentiment, watchlist, deep analysis |
+| **Module 4** — Daily picks | ✅ Screener, per-day snapshots, why summary, 30-day history |
+| **UI** — Wellness revamp (Option C) | ✅ Grow: Stock analyzer + Daily picks live on Pulse |
 | **Deploy** — Railway + prod API URL | ⬜ Deferred (by choice) |
-| **Modules 3–6** | ⬜ Not started |
+| **Modules 5–6** | ⬜ Not started |
 
 ### App map (what works today)
 
 | Tab / area | Features |
 |------------|----------|
-| **Pulse** | Net worth hero, quick actions (log, stock, summary, plan), month flow, cashflow chart, Grow “coming soon” cards |
+| **Pulse** | Net worth hero, quick actions, month flow, cashflow chart, **Grow** → Stock analyzer, **Daily picks** |
 | **Spend** | Expenses by month, categories, swipe delete |
 | **+** | Add expense or income |
-| **Wealth** | Net worth, allocation donut, 6‑month performance, holdings list, add holding |
+| **Wealth** | Net worth, allocation donut, 6‑month performance, holdings, add holding, closed positions |
 | **You** | Profile, theme (auto/light/dark), couple teaser, logout |
-| **Stacks** | Monthly summary, Plan & budgets, holding detail, buy/sell trade, closed positions history |
+| **Stacks** | Summary, Plan & budgets, holding detail, buy/sell, **Analyzer**, **Stock detail**, **Daily picks** |
 
 ### Backend highlights
 
 - Auth: Supabase JWT (JWKS)
-- Module 1: expenses, income, budgets, summary, cashflow, AI categorize (HF + keywords + Redis)
-- Module 2: holdings, trades, `/portfolio/summary`, `/net-worth`, `/performance`, `/holdings/closed`, `/market/quote`
-- Market data: Polygon → yfinance; quote cache 20s; historical month-end cache 24h
+- **Module 1:** expenses, income, budgets, summary, cashflow, AI categorize (HF + keywords + Redis)
+- **Module 2:** holdings, trades, summary, net worth, performance, closed holdings, market quotes
+- **Module 3:** `/analyzer/*` — search, chart, fundamentals, sentiment, deep analysis, watchlist
+- **Module 4:** `/picks/today`, `/picks/history`, `/picks/date/{date}` — daily batches in Postgres
+- Market data: Polygon → yfinance; Redis caches (quotes, analysis, picks rationale)
 
 ### Run locally
 
 ```text
 backend:  uvicorn main:app --reload --host 0.0.0.0 --port 8000
 mobile:   npx expo start  (EXPO_PUBLIC_API_URL = PC LAN IP on phone)
-migrate:  alembic upgrade head   (through 0004)
+migrate:  alembic upgrade head   (through 0007)
 ```
+
+Optional `backend/.env`: `POLYGON_API_KEY`, `UPSTASH_REDIS_URL`, `HUGGINGFACE_API_KEY`, `ANTHROPIC_API_KEY`
 
 ---
 
@@ -58,8 +64,8 @@ migrate:  alembic upgrade head   (through 0004)
 |--------|--------|--------|
 | **1** | Money tracker (backend + mobile) | ✅ Done — device-tested |
 | **2** | Portfolio tracker | ✅ Done — device-tested |
-| **3** | Stock analyzer | ⬜ Not started |
-| **4** | Daily picks | ⬜ Not started |
+| **3** | Stock analyzer | ✅ Done (local) |
+| **4** | Daily picks | ✅ Done (local) |
 | **5** | AI financial chat | ⬜ Not started |
 | **6** | Couple mode | ⬜ Not started |
 | **7** | Deployment & CI | ⬜ Railway pending |
@@ -91,31 +97,86 @@ migrate:  alembic upgrade head   (through 0004)
 | 9 | Closed positions + read-only history | ✅ |
 | 10 | Redis quote + historical cache | ✅ |
 
+### Module 3 — detail
+
+| Step | Task | Status |
+|------|------|--------|
+| 1 | Migration `0005` — watchlist | ✅ |
+| 2 | Search, quote, chart, fundamentals APIs | ✅ |
+| 3 | FinBERT sentiment (HF) + news title fix | ✅ |
+| 4 | Claude deep analysis (4h Redis cache) | ✅ |
+| 5 | Mobile analyzer + stock detail UI | ✅ |
+| 6 | Polish: search debounce, 1Y chart, ETF fundamentals, markdown analysis | ✅ |
+
+### Module 4 — detail
+
+| Step | Task | Status |
+|------|------|--------|
+| 1 | Migration `0006` — daily_pick_batches + daily_picks | ✅ |
+| 2 | Rule screener (P/E, momentum, volume, 52w) | ✅ |
+| 3 | Claude rationales (24h Redis) + rule fallback | ✅ |
+| 4 | Mobile Daily picks screen + Pulse card | ✅ |
+| 5 | Migration `0007` — `why_summary` per pick | ✅ |
+| 6 | Saved-by-day UX + 30-day history + `/picks/date/{date}` | ✅ |
+
 ---
 
 ## Daily log
 
 <!-- Newest day at top -->
 
+### 2026-06-01 — Daily picks polish + progress sync
+
+**Done**
+
+- [x] **Why this pick** — short screener summary on every card (`why_summary`, migration `0007`)
+- [x] **Saved by day** — copy + badges; 30-day history; `GET /picks/date/{pick_date}`
+- [x] Confirmed: one immutable batch per UTC day in Postgres (price, rationale, returns)
+- [x] `PROGRESS.md` updated for Modules 1–4
+
+**Next**
+
+- [ ] Module 5 — AI financial chat
+- [ ] Railway deploy when ready
+
+---
+
+### 2026-06-02 — Module 4: Daily picks (initial)
+
+**Done**
+
+- [x] Migration `0006` — `daily_pick_batches` + `daily_picks`
+- [x] Rule screener on 40-ticker universe
+- [x] APIs: `GET /picks/today`, `GET /picks/history`
+- [x] Claude rationales (24h Redis cache) + rule fallback
+- [x] Mobile: Pulse → Daily picks → stock detail
+
+---
+
+### 2026-06-02 — Module 3: Stock analyzer
+
+**Done**
+
+- [x] Migration `0005` — `watchlist_items`
+- [x] APIs: `/analyzer/search`, chart, fundamentals, sentiment, analyze, watchlist
+- [x] FinBERT news sentiment (HF); Claude deep analysis (4h Redis cache)
+- [x] Mobile: search, watchlist, stock detail (1D/1W/1M/1Y chart)
+- [x] Fixes: search race/debounce, watchlist star (dark mode), chart overflow, ETF fundamentals (INTL), formatted deep analysis
+
+---
+
 ### 2026-06-02 — Session summary (Module 2 + wellness UI)
 
 **Done (full day)**
 
-- [x] Module 2 backend: holdings, trades, summary, net worth, performance, closed holdings, market quotes
-- [x] Module 2 mobile: Wealth tab, add holding, allocation chart, performance chart, buy/sell, trade history
-- [x] Closed positions section + read-only history after “Close position”
+- [x] Module 2 backend + mobile (Wealth, buy/sell, performance, closed positions)
 - [x] Wellness UI Option C: Pulse · Spend · (+) · Wealth · You
-- [x] Fixes: Buy/Sell navigation; “DCA log” → **Trade history**; Polygon + Upstash wired on device
+- [x] Fixes: Buy/Sell navigation; Trade history label; Polygon + Upstash on device
 
-**Blocked**
+**Next session (completed since)**
 
-- None for local dev
-
-**Next session**
-
-- [ ] Railway deploy ([backend/DEPLOY.md](backend/DEPLOY.md)) + `EXPO_PUBLIC_API_URL` for phone without PC
-- [ ] Module 3 — Stock analyzer (or polish: sell-all shortcut, performance loading state)
-- [ ] Git commit docs + Module 2 changes when ready
+- [x] Module 3 — Stock analyzer
+- [x] Module 4 — Daily picks
 
 ---
 
@@ -138,7 +199,6 @@ migrate:  alembic upgrade head   (through 0004)
 
 - [x] `GET /portfolio/holdings/closed`
 - [x] Wealth → **Closed positions** → read-only trade history
-- [x] Trade API works for closed holdings
 
 ---
 
@@ -153,7 +213,7 @@ migrate:  alembic upgrade head   (through 0004)
 ### 2026-06-02 — Module 2 started (Portfolio)
 
 - [x] Migration `0004`, market adapter, portfolio APIs
-- [x] First mobile portfolio flow; device verified (quotes + add holding)
+- [x] First mobile portfolio flow; device verified
 
 ---
 
@@ -162,7 +222,6 @@ migrate:  alembic upgrade head   (through 0004)
 - [x] **Git** `0a6e4f5` — Module 1 money tracker (backend + Expo)
 - [x] **Git** `6dd0113` — Theme switcher, Option B nav (later superseded by Option C)
 - [x] AI categorization, cashflow chart, category colors `0003`
-- [x] `PROGRESS.md`, plan docs, README, ON_DEVICE_GUIDE
 - [x] App verified on device (Expo SDK 56)
 
 ---
@@ -191,4 +250,4 @@ migrate:  alembic upgrade head   (through 0004)
 
 ---
 
-*Last updated: 2026-06-02 — Module 1 & 2 complete on device; Railway deferred*
+*Last updated: 2026-06-01 — Modules 1–4 complete on device; Module 5 next; Railway deferred*
