@@ -86,6 +86,6 @@ Muted:       #6B6E88
 6. Couple mode
 
 ## Current focus
-Module 1 — Money tracker
-Step 1: Project scaffold + auth ✅ COMPLETE
-Step 6: Mobile UI ⬅ NEXT (backend fully verified)
+Module 2 — Portfolio tracker
+Steps 1–4 backend ✅ | Mobile basics ✅ | Charts + sell flow ⬅ NEXT
+Module 1 step 7 (Railway) still pending

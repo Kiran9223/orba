@@ -1,19 +1,16 @@
 import Constants from 'expo-constants';
-import { useNavigation } from '@react-navigation/native';
 import React from 'react';
 import { Alert, ScrollView, StyleSheet, Text } from 'react-native';
 import MoreMenuRow from '../../components/MoreMenuRow';
 import ThemeSwitcher from '../../components/ThemeSwitcher';
-import { openSummary } from '../../navigation/openSummary';
 import ToonButton from '../../components/ToonButton';
 import ToonCard from '../../components/ToonCard';
 import Screen from '../../components/Screen';
 import { useAuth } from '../../store/authStore';
 import { useTheme } from '../../theme';
 
-export default function MoreScreen() {
+export default function YouScreen() {
   const theme = useTheme();
-  const navigation = useNavigation();
   const { email, userId, clearAuth } = useAuth();
   const appVersion = Constants.expoConfig?.version ?? '1.0.0';
 
@@ -36,7 +33,7 @@ export default function MoreScreen() {
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
       >
-        <Text style={[styles.title, { color: theme.colors.text }]}>More</Text>
+        <Text style={[styles.title, { color: theme.colors.text }]}>You</Text>
         <Text style={[styles.subtitle, { color: theme.colors.muted }]}>
           Profile, appearance & account
         </Text>
@@ -53,14 +50,14 @@ export default function MoreScreen() {
           ) : null}
         </ToonCard>
 
-        <Text style={[styles.groupTitle, { color: theme.colors.text }]}>Insights</Text>
-
         <ToonCard soft style={styles.section}>
           <MoreMenuRow
-            icon="📊"
-            label="Monthly summary"
-            subtitle="Spending breakdown & donut chart"
-            onPress={() => openSummary(navigation)}
+            icon="💑"
+            label="Couple mode"
+            subtitle="Shared goals & net worth — coming soon"
+            onPress={() =>
+              Alert.alert('Coming soon', 'Partner linking arrives in a future update.')
+            }
           />
         </ToonCard>
 
@@ -76,7 +73,7 @@ export default function MoreScreen() {
             Orba · v{appVersion}
           </Text>
           <Text style={[styles.aboutHint, { color: theme.colors.muted }]}>
-            Module 1 — Money tracker
+            Your financial orbit — wellness, wealth & spend
           </Text>
         </ToonCard>
 
@@ -98,10 +95,7 @@ const styles = StyleSheet.create({
     paddingTop: 8,
     paddingBottom: 32,
   },
-  title: {
-    fontSize: 26,
-    fontWeight: '900',
-  },
+  title: { fontSize: 26, fontWeight: '900' },
   subtitle: {
     fontSize: 14,
     fontWeight: '600',
@@ -113,33 +107,16 @@ const styles = StyleSheet.create({
     fontWeight: '800',
     marginBottom: 10,
   },
-  section: {
-    marginBottom: 14,
-    gap: 8,
-  },
+  section: { marginBottom: 14, gap: 8 },
   sectionLabel: {
     fontSize: 12,
     fontWeight: '700',
     textTransform: 'uppercase',
     letterSpacing: 0.8,
   },
-  email: {
-    fontSize: 17,
-    fontWeight: '800',
-  },
-  meta: {
-    fontSize: 12,
-    fontWeight: '600',
-  },
-  aboutRow: {
-    fontSize: 15,
-    fontWeight: '700',
-  },
-  aboutHint: {
-    fontSize: 13,
-    fontWeight: '600',
-  },
-  logoutBtn: {
-    marginTop: 8,
-  },
+  email: { fontSize: 17, fontWeight: '800' },
+  meta: { fontSize: 12, fontWeight: '600' },
+  aboutRow: { fontSize: 15, fontWeight: '700' },
+  aboutHint: { fontSize: 13, fontWeight: '600' },
+  logoutBtn: { marginTop: 8 },
 });

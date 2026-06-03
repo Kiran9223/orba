@@ -109,6 +109,7 @@ Orba/
 │   └── .env.example
 │
 ├── ORBA_COMPLETE_PLAN.md    # full product & build plan
+├── PROGRESS.md              # daily / task accomplishment log
 └── CLAUDE.md                # agent / contributor conventions
 ```
 

@@ -2,13 +2,14 @@ import { useFocusEffect } from '@react-navigation/native';
 import React, { useCallback, useState } from 'react';
 import {
   ActivityIndicator,
-  FlatList,
   RefreshControl,
+  ScrollView,
   StyleSheet,
   Text,
   TouchableOpacity,
   View,
 } from 'react-native';
+import { NetWorth, getNetWorth } from '../../api/portfolio';
 import {
   BudgetStatusResponse,
   CashflowEntryResponse,
@@ -19,13 +20,15 @@ import {
 } from '../../api/tracker';
 import AmountText from '../../components/AmountText';
 import CashflowTrendChart from '../../components/CashflowTrendChart';
-import CategoryIcon from '../../components/CategoryIcon';
+import GrowTeaserCard from '../../components/GrowTeaserCard';
+import QuickActionChip from '../../components/QuickActionChip';
 import MonthSelector from '../../components/MonthSelector';
 import Screen from '../../components/Screen';
 import ToonCard from '../../components/ToonCard';
+import { openAddTransaction } from '../../navigation/openAddTransaction';
+import { openPlan } from '../../navigation/openPlan';
 import { openSummary } from '../../navigation/openSummary';
 import { useAuth } from '../../store/authStore';
-import { categoryColor } from '../../constants/categoryColors';
 import { useTheme } from '../../theme';
 
 interface Props {
@@ -41,6 +44,7 @@ export default function DashboardScreen({ navigation }: Props) {
   const [month, setMonth] = useState(now.getMonth() + 1);
   const [year, setYear] = useState(now.getFullYear());
   const [summary, setSummary] = useState<MonthlySummaryResponse | null>(null);
+  const [netWorth, setNetWorth] = useState<NetWorth | null>(null);
   const [budgets, setBudgets] = useState<BudgetStatusResponse[]>([]);
   const [cashflow, setCashflow] = useState<CashflowEntryResponse[]>([]);
   const [loading, setLoading] = useState(true);
@@ -49,19 +53,21 @@ export default function DashboardScreen({ navigation }: Props) {
   const load = useCallback(async (isRefresh = false) => {
     if (!isRefresh) setLoading(true);
     try {
-      const [s, b] = await Promise.all([
+      const [s, b, nw] = await Promise.all([
         getMonthlySummary(month, year),
         getBudgetStatus(month, year),
+        getNetWorth().catch(() => null),
       ]);
       setSummary(s);
       setBudgets(b);
+      setNetWorth(nw);
       try {
         setCashflow(await getCashflowTrend(6, month, year));
       } catch {
         setCashflow([]);
       }
     } catch {
-      // silently fail — user sees stale data
+      // keep stale
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -74,12 +80,27 @@ export default function DashboardScreen({ navigation }: Props) {
     }, [load]),
   );
 
-  const onRefresh = () => { setRefreshing(true); load(true); };
+  const onRefresh = () => {
+    setRefreshing(true);
+    load(true);
+  };
 
-  const budgetBarColor = (pct: number) => {
-    if (pct >= 100) return theme.colors.expense;
-    if (pct >= 70) return theme.colors.warning;
-    return theme.colors.primary;
+  const overBudgetCount = budgets.filter((b) => b.percentage_used >= 100).length;
+  const warnBudgetCount = budgets.filter(
+    (b) => b.percentage_used >= 70 && b.percentage_used < 100,
+  ).length;
+  const net = summary?.net ?? summary?.net_cashflow ?? 0;
+  const savingsRate =
+    summary && summary.total_income > 0
+      ? ((summary.total_income - summary.total_spent) / summary.total_income) * 100
+      : null;
+
+  const openAddHolding = () => {
+    navigation.getParent()?.navigate('AddHoldingModal');
+  };
+
+  const goWealthTab = () => {
+    navigation.navigate('Wealth');
   };
 
   if (loading) {
@@ -92,17 +113,7 @@ export default function DashboardScreen({ navigation }: Props) {
 
   return (
     <Screen>
-      <MonthSelector
-        month={month}
-        year={year}
-        onChange={(m, y) => {
-          setMonth(m);
-          setYear(y);
-        }}
-      />
-      <FlatList
-        data={budgets}
-        keyExtractor={(b) => b.id}
+      <ScrollView
         refreshControl={
           <RefreshControl
             refreshing={refreshing}
@@ -110,165 +121,173 @@ export default function DashboardScreen({ navigation }: Props) {
             tintColor={theme.colors.primary}
           />
         }
-        ListHeaderComponent={
-          <>
-            {/* Header */}
-            <View style={styles.headerRow}>
-              <Text style={[styles.greeting, { color: theme.colors.text }]}>
-                Hey {displayName} 👋
-              </Text>
-              <Text style={[styles.period, { color: theme.colors.muted }]}>
-                {new Date(year, month - 1).toLocaleString('default', {
-                  month: 'long',
-                  year: 'numeric',
-                })}
-              </Text>
-            </View>
+        contentContainerStyle={styles.scroll}
+        showsVerticalScrollIndicator={false}
+      >
+        <View style={styles.headerRow}>
+          <View>
+            <Text style={[styles.greeting, { color: theme.colors.text }]}>
+              Hey {displayName} 👋
+            </Text>
+            <Text style={[styles.tagline, { color: theme.colors.muted }]}>
+              Your financial orbit
+            </Text>
+          </View>
+        </View>
 
-            {/* Summary cards row */}
-            <View style={styles.cardsRow}>
-              <ToonCard accent={theme.colors.primary} style={styles.halfCard}>
-                <Text style={[styles.cardLabel, { color: theme.colors.muted }]}>
-                  Net cashflow
-                </Text>
-                <AmountText
-                  amount={summary?.net ?? summary?.net_cashflow ?? 0}
-                  type={
-                    (summary?.net ?? summary?.net_cashflow ?? 0) >= 0 ? 'income' : 'expense'
-                  }
-                  fontSize={22}
-                />
-              </ToonCard>
-              <ToonCard accent={theme.colors.expense} style={styles.halfCard}>
-                <Text style={[styles.cardLabel, { color: theme.colors.muted }]}>
-                  Spent
-                </Text>
-                <AmountText
-                  amount={summary?.total_spent ?? 0}
-                  type="expense"
-                  fontSize={22}
-                />
-              </ToonCard>
-            </View>
-
-            {/* vs last month */}
-            {summary && (
-              <Text style={[styles.vsText, { color: theme.colors.muted }]}>
-                {summary.vs_last_month_pct >= 0 ? '+' : ''}
-                {summary.vs_last_month_pct.toFixed(1)}% vs last month
+        <TouchableOpacity activeOpacity={0.9} onPress={goWealthTab}>
+          <ToonCard accent={theme.colors.ai} style={styles.heroCard}>
+            <Text style={[styles.heroLabel, { color: theme.colors.muted }]}>
+              Net worth
+            </Text>
+            <AmountText
+              amount={netWorth?.net_worth ?? 0}
+              type="neutral"
+              fontSize={34}
+            />
+            {netWorth ? (
+              <Text style={[styles.heroMeta, { color: theme.colors.muted }]}>
+                Invested ${netWorth.portfolio_value.toFixed(0)} · Cash est. $
+                {netWorth.cash_estimate.toFixed(0)}
+              </Text>
+            ) : (
+              <Text style={[styles.heroMeta, { color: theme.colors.muted }]}>
+                Add holdings on the Wealth tab
               </Text>
             )}
-
-            <TouchableOpacity
-              activeOpacity={0.85}
-              onPress={() => openSummary(navigation)}
-            >
-              <ToonCard soft accent={theme.colors.ai} style={styles.summaryLink}>
-                <View style={styles.summaryLinkRow}>
-                  <Text style={[styles.summaryLinkTitle, { color: theme.colors.text }]}>
-                    Monthly summary
-                  </Text>
-                  <Text style={[styles.summaryLinkChevron, { color: theme.colors.muted }]}>
-                    ›
-                  </Text>
-                </View>
-                <Text style={[styles.summaryLinkSub, { color: theme.colors.muted }]}>
-                  Category breakdown & donut chart
-                </Text>
-              </ToonCard>
-            </TouchableOpacity>
-
-            <ToonCard soft style={styles.chartCard}>
-              <Text style={[styles.sectionTitle, { color: theme.colors.text }]}>
-                Cashflow trend
-              </Text>
-              <Text style={[styles.chartSubtitle, { color: theme.colors.muted }]}>
-                Last 6 months ending {new Date(year, month - 1).toLocaleString('default', { month: 'short', year: 'numeric' })}
-              </Text>
-              <CashflowTrendChart entries={cashflow} theme={theme} />
-            </ToonCard>
-
-            {/* Budget section header */}
-            <Text style={[styles.sectionTitle, styles.sectionPad, { color: theme.colors.text }]}>
-              Budgets
-            </Text>
-          </>
-        }
-        renderItem={({ item }) => (
-          <ToonCard soft style={styles.budgetRow}>
-            <View style={styles.budgetInfo}>
-              <CategoryIcon
-                icon={item.category_icon}
-                color={categoryColor(item.category_name, item.category_color)}
-                size={36}
-              />
-              <View style={{ flex: 1, marginLeft: 10 }}>
-                <Text style={[styles.budgetName, { color: theme.colors.text }]}>
-                  {item.category_name}
-                </Text>
-                <View style={[styles.progressTrack, { backgroundColor: theme.colors.borderSoft }]}>
-                  <View
-                    style={[
-                      styles.progressFill,
-                      {
-                        backgroundColor: budgetBarColor(item.percentage_used),
-                        width: `${Math.min(item.percentage_used, 100)}%`,
-                      },
-                    ]}
-                  />
-                </View>
-              </View>
-              <Text style={[styles.budgetPct, { color: budgetBarColor(item.percentage_used) }]}>
-                {item.percentage_used.toFixed(0)}%
-              </Text>
-            </View>
           </ToonCard>
-        )}
-        ListEmptyComponent={
-          budgets.length === 0 && !loading ? (
-            <Text style={[styles.empty, { color: theme.colors.muted }]}>
-              No budgets set yet
+        </TouchableOpacity>
+
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.actionsRow}
+        >
+          <QuickActionChip
+            icon="➕"
+            label="Log"
+            onPress={() => openAddTransaction(navigation)}
+          />
+          <QuickActionChip icon="📈" label="Stock" onPress={openAddHolding} />
+          <QuickActionChip
+            icon="📊"
+            label="Summary"
+            onPress={() => openSummary(navigation)}
+          />
+          <QuickActionChip icon="🎯" label="Plan" onPress={() => openPlan(navigation)} />
+        </ScrollView>
+
+        <MonthSelector
+          month={month}
+          year={year}
+          onChange={(m, y) => {
+            setMonth(m);
+            setYear(y);
+          }}
+        />
+
+        <Text style={[styles.sectionTitle, { color: theme.colors.text }]}>
+          This month
+        </Text>
+        <View style={styles.cardsRow}>
+          <ToonCard accent={theme.colors.primary} style={styles.halfCard}>
+            <Text style={[styles.cardLabel, { color: theme.colors.muted }]}>
+              Net flow
             </Text>
-          ) : null
-        }
-        contentContainerStyle={styles.listContent}
-      />
+            <AmountText amount={net} type={net >= 0 ? 'income' : 'expense'} fontSize={22} />
+          </ToonCard>
+          <ToonCard accent={theme.colors.expense} style={styles.halfCard}>
+            <Text style={[styles.cardLabel, { color: theme.colors.muted }]}>Spent</Text>
+            <AmountText amount={summary?.total_spent ?? 0} type="expense" fontSize={22} />
+          </ToonCard>
+        </View>
+
+        {summary ? (
+          <Text style={[styles.vsText, { color: theme.colors.muted }]}>
+            {summary.vs_last_month_pct >= 0 ? '+' : ''}
+            {summary.vs_last_month_pct.toFixed(1)}% spend vs last month
+            {savingsRate !== null ? ` · ${savingsRate.toFixed(0)}% saved` : ''}
+          </Text>
+        ) : null}
+
+        <TouchableOpacity activeOpacity={0.85} onPress={() => openPlan(navigation)}>
+          <ToonCard soft style={styles.planCard}>
+            <View style={styles.planRow}>
+              <Text style={[styles.planTitle, { color: theme.colors.text }]}>
+                Plan & budgets
+              </Text>
+              <Text style={[styles.planChevron, { color: theme.colors.muted }]}>›</Text>
+            </View>
+            <Text style={[styles.planSub, { color: theme.colors.muted }]}>
+              {budgets.length === 0
+                ? 'Set limits per category'
+                : overBudgetCount > 0
+                  ? `${overBudgetCount} over limit · ${budgets.length} active`
+                  : warnBudgetCount > 0
+                    ? `${warnBudgetCount} nearing limit · ${budgets.length} active`
+                    : `${budgets.length} budgets on track`}
+            </Text>
+          </ToonCard>
+        </TouchableOpacity>
+
+        <ToonCard soft style={styles.chartCard}>
+          <Text style={[styles.sectionTitle, { color: theme.colors.text }]}>
+            Cashflow
+          </Text>
+          <Text style={[styles.chartSubtitle, { color: theme.colors.muted }]}>
+            Last 6 months
+          </Text>
+          <CashflowTrendChart entries={cashflow} theme={theme} />
+        </ToonCard>
+
+        <Text style={[styles.sectionTitle, styles.growHeader, { color: theme.colors.text }]}>
+          Grow
+        </Text>
+        <Text style={[styles.growSub, { color: theme.colors.muted }]}>
+          Markets, picks & AI coach
+        </Text>
+        <GrowTeaserCard
+          icon="🔍"
+          title="Stock analyzer"
+          subtitle="Charts, fundamentals & sentiment"
+        />
+        <GrowTeaserCard
+          icon="⭐"
+          title="Daily picks"
+          subtitle="Top ideas with AI rationale"
+        />
+        <GrowTeaserCard
+          icon="💬"
+          title="Financial chat"
+          subtitle="Ask Orba with your portfolio context"
+        />
+      </ScrollView>
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  flex: { flex: 1 },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  listContent: { paddingHorizontal: 16, paddingBottom: 32 },
-  summaryLink: { marginBottom: 16 },
-  summaryLinkRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  summaryLinkTitle: { fontSize: 15, fontWeight: '800' },
-  summaryLinkChevron: { fontSize: 22, fontWeight: '700' },
-  summaryLinkSub: { fontSize: 12, fontWeight: '600', marginTop: 4 },
-  headerRow: {
-    paddingTop: 8,
-    paddingBottom: 8,
-  },
+  scroll: { paddingHorizontal: 16, paddingBottom: 32 },
+  headerRow: { paddingTop: 8, paddingBottom: 12 },
   greeting: { fontSize: 22, fontWeight: '900' },
-  period: { fontSize: 13, fontWeight: '600', marginTop: 2 },
-  cardsRow: { flexDirection: 'row', gap: 12, marginVertical: 12 },
+  tagline: { fontSize: 13, fontWeight: '600', marginTop: 2 },
+  heroCard: { marginBottom: 14 },
+  heroLabel: { fontSize: 12, fontWeight: '700', marginBottom: 4 },
+  heroMeta: { fontSize: 12, fontWeight: '600', marginTop: 8 },
+  actionsRow: { gap: 10, paddingBottom: 16 },
+  sectionTitle: { fontSize: 16, fontWeight: '800', marginBottom: 8 },
+  cardsRow: { flexDirection: 'row', gap: 12, marginBottom: 8 },
   halfCard: { flex: 1 },
   cardLabel: { fontSize: 12, fontWeight: '600', marginBottom: 6 },
-  vsText: { fontSize: 12, fontWeight: '600', marginBottom: 12, textAlign: 'center' },
+  vsText: { fontSize: 12, fontWeight: '600', marginBottom: 14, textAlign: 'center' },
+  planCard: { marginBottom: 16 },
+  planRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  planTitle: { fontSize: 15, fontWeight: '800' },
+  planChevron: { fontSize: 22, fontWeight: '700' },
+  planSub: { fontSize: 12, fontWeight: '600', marginTop: 4 },
   chartCard: { marginBottom: 20, gap: 8 },
   chartSubtitle: { fontSize: 11, fontWeight: '600', marginBottom: 4 },
-  sectionTitle: { fontSize: 16, fontWeight: '800' },
-  sectionPad: { marginBottom: 10 },
-  budgetRow: { marginBottom: 10 },
-  budgetInfo: { flexDirection: 'row', alignItems: 'center' },
-  budgetName: { fontSize: 14, fontWeight: '700', marginBottom: 6 },
-  progressTrack: { height: 8, borderRadius: 4, overflow: 'hidden' },
-  progressFill: { height: 8, borderRadius: 4 },
-  budgetPct: { fontSize: 13, fontWeight: '800', marginLeft: 10, minWidth: 38, textAlign: 'right' },
-  empty: { textAlign: 'center', marginTop: 20, fontWeight: '600' },
+  growHeader: { marginTop: 4, marginBottom: 4 },
+  growSub: { fontSize: 12, fontWeight: '600', marginBottom: 12 },
 });

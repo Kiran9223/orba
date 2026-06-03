@@ -13,3 +13,4 @@ pydantic-settings
 python-jose[cryptography]
 supabase
 psycopg2-binary
+yfinance

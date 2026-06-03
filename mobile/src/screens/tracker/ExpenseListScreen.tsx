@@ -172,6 +172,10 @@ export default function ExpenseListScreen({ navigation }: any) {
 
   const listHeader = (
     <View style={styles.listHeader}>
+      <Text style={[styles.screenTitle, { color: theme.colors.text }]}>Spend</Text>
+      <Text style={[styles.screenSub, { color: theme.colors.muted }]}>
+        Expenses & income this month
+      </Text>
       <MonthSelector
         month={month}
         year={year}
@@ -282,6 +286,18 @@ export default function ExpenseListScreen({ navigation }: any) {
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   listHeader: { gap: 0 },
+  screenTitle: {
+    fontSize: 26,
+    fontWeight: '900',
+    paddingHorizontal: 16,
+    paddingTop: 8,
+  },
+  screenSub: {
+    fontSize: 13,
+    fontWeight: '600',
+    paddingHorizontal: 16,
+    marginBottom: 4,
+  },
   pillsRow: {
     paddingHorizontal: 16,
     paddingTop: 4,

@@ -1,4 +1,4 @@
-import { useFocusEffect } from '@react-navigation/native';
+import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import React, { useCallback, useState } from 'react';
 import {
   ActivityIndicator,
@@ -36,6 +36,8 @@ const PERIODS = ['monthly', 'weekly'];
 
 export default function BudgetScreen() {
   const theme = useTheme();
+  const navigation = useNavigation();
+  const showBack = navigation.canGoBack();
   const [month, setMonth] = useState(now.getMonth() + 1);
   const [year, setYear] = useState(now.getFullYear());
   const [budgets, setBudgets] = useState<BudgetStatusResponse[]>([]);
@@ -114,6 +116,16 @@ export default function BudgetScreen() {
 
   return (
     <Screen>
+      {showBack ? (
+        <View style={styles.topBar}>
+          <TouchableOpacity onPress={() => navigation.goBack()}>
+            <Text style={[styles.back, { color: theme.colors.primary }]}>← Back</Text>
+          </TouchableOpacity>
+          <Text style={[styles.screenTitle, { color: theme.colors.text }]}>
+            Plan & budgets
+          </Text>
+        </View>
+      ) : null}
       <MonthSelector
         month={month}
         year={year}
@@ -301,6 +313,15 @@ export default function BudgetScreen() {
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
+  topBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 16,
+    paddingTop: 8,
+    gap: 12,
+  },
+  back: { fontSize: 16, fontWeight: '700' },
+  screenTitle: { fontSize: 20, fontWeight: '900', flex: 1 },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24 },
   list: { padding: 16, paddingBottom: 100, gap: 12 },
   budgetCard: {},

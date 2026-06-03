@@ -7,21 +7,34 @@ import BudgetScreen from '../screens/tracker/BudgetScreen';
 import DashboardScreen from '../screens/tracker/DashboardScreen';
 import ExpenseListScreen from '../screens/tracker/ExpenseListScreen';
 import SummaryScreen from '../screens/tracker/SummaryScreen';
-import MoreScreen from '../screens/more/MoreScreen';
+import WealthScreen from '../screens/wealth/WealthScreen';
+import HoldingDetailScreen from '../screens/wealth/HoldingDetailScreen';
+import AddHoldingModal from '../screens/portfolio/AddHoldingModal';
+import TradeHoldingModal from '../screens/portfolio/TradeHoldingModal';
+import YouScreen from '../screens/you/YouScreen';
 import { useTheme } from '../theme';
 
 export type TrackerTabParamList = {
-  Dashboard: undefined;
-  Expenses: undefined;
+  Pulse: undefined;
+  Spend: undefined;
   AddExpense: undefined;
-  Budget: undefined;
-  More: undefined;
+  Wealth: undefined;
+  You: undefined;
 };
 
 export type TrackerStackParamList = {
   Tabs: undefined;
   AddExpenseModal: undefined;
+  AddHoldingModal: undefined;
+  TradeHolding: {
+    holdingId: string;
+    symbol: string;
+    side: 'buy' | 'sell';
+    maxQuantity?: number;
+  };
+  HoldingDetail: { holdingId: string; symbol: string; closed?: boolean };
   Summary: undefined;
+  Plan: undefined;
 };
 
 const Tab = createBottomTabNavigator<TrackerTabParamList>();
@@ -40,7 +53,7 @@ function CenterAddTabButton({
       activeOpacity={0.85}
       style={styles.centerTabSlot}
       accessibilityRole="button"
-      accessibilityLabel="Add transaction"
+      accessibilityLabel="Log transaction"
     >
       <View
         style={[
@@ -86,19 +99,19 @@ function TabNavigator() {
       }}
     >
       <Tab.Screen
-        name="Dashboard"
+        name="Pulse"
         component={DashboardScreen}
         options={{
-          tabBarLabel: 'Home',
-          tabBarIcon: ({ color }) => <Text style={[styles.tabIcon, { color }]}>🏠</Text>,
+          tabBarLabel: 'Pulse',
+          tabBarIcon: ({ color }) => <Text style={[styles.tabIcon, { color }]}>◎</Text>,
         }}
       />
       <Tab.Screen
-        name="Expenses"
+        name="Spend"
         component={ExpenseListScreen}
         options={{
-          tabBarLabel: 'Expenses',
-          tabBarIcon: ({ color }) => <Text style={[styles.tabIcon, { color }]}>📋</Text>,
+          tabBarLabel: 'Spend',
+          tabBarIcon: ({ color }) => <Text style={[styles.tabIcon, { color }]}>↔</Text>,
         }}
       />
       <Tab.Screen
@@ -110,31 +123,26 @@ function TabNavigator() {
           tabBarButton: () => (
             <CenterAddTabButton
               onPress={() => {
-                const parent = navigation.getParent();
-                if (parent) {
-                  parent.navigate('AddExpenseModal');
-                }
+                navigation.getParent()?.navigate('AddExpenseModal');
               }}
             />
           ),
         })}
       />
       <Tab.Screen
-        name="Budget"
-        component={BudgetScreen}
+        name="Wealth"
+        component={WealthScreen}
         options={{
-          tabBarLabel: 'Budget',
-          tabBarIcon: ({ color }) => <Text style={[styles.tabIcon, { color }]}>🎯</Text>,
+          tabBarLabel: 'Wealth',
+          tabBarIcon: ({ color }) => <Text style={[styles.tabIcon, { color }]}>◆</Text>,
         }}
       />
       <Tab.Screen
-        name="More"
-        component={MoreScreen}
+        name="You"
+        component={YouScreen}
         options={{
-          tabBarLabel: 'More',
-          tabBarIcon: ({ color }) => (
-            <Text style={[styles.moreIcon, { color }]}>⋯</Text>
-          ),
+          tabBarLabel: 'You',
+          tabBarIcon: ({ color }) => <Text style={[styles.tabIcon, { color }]}>○</Text>,
         }}
       />
     </Tab.Navigator>
@@ -151,8 +159,28 @@ export default function TrackerNavigator() {
         options={{ presentation: 'modal' }}
       />
       <Stack.Screen
+        name="AddHoldingModal"
+        component={AddHoldingModal}
+        options={{ presentation: 'modal' }}
+      />
+      <Stack.Screen
+        name="TradeHolding"
+        component={TradeHoldingModal}
+        options={{ presentation: 'modal' }}
+      />
+      <Stack.Screen
+        name="HoldingDetail"
+        component={HoldingDetailScreen}
+        options={{ presentation: 'card' }}
+      />
+      <Stack.Screen
         name="Summary"
         component={SummaryScreen}
+        options={{ presentation: 'card' }}
+      />
+      <Stack.Screen
+        name="Plan"
+        component={BudgetScreen}
         options={{ presentation: 'card' }}
       />
     </Stack.Navigator>
@@ -162,12 +190,6 @@ export default function TrackerNavigator() {
 const styles = StyleSheet.create({
   tabIcon: {
     fontSize: 20,
-  },
-  moreIcon: {
-    fontSize: 26,
-    fontWeight: '900',
-    lineHeight: 28,
-    marginTop: -4,
   },
   centerTabSlot: {
     flex: 1,
