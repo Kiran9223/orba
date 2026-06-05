@@ -26,6 +26,7 @@ Built for 2 personal users (Android + iOS).
 - Financial Q&A chat → Claude Sonnet (PAID, max 10 calls/day/user)
 - Compatibility score, health score → pure Python algorithm (FREE)
 - Daily picks rationale → Claude Sonnet (PAID, generated once/day, cached)
+- Couple money date agenda → Claude Sonnet (PAID, once/month/couple, Redis 30d + DB)
 
 ## Backend conventions
 - All routes return Pydantic schemas, never raw dicts
@@ -82,9 +83,8 @@ Muted:       #6B6E88
 2. Portfolio tracker ✅
 3. Stock analyzer ✅
 4. Daily picks ✅
-5. AI financial chat (next)
-6. Couple mode
+5. AI financial chat ✅
+6. Couple mode ✅
 
 ## Current focus
-Module 5 — AI financial chat
-Module 7 — Railway deploy still pending
+Module 7 — Railway deploy

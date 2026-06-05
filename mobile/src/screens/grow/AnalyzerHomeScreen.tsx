@@ -4,7 +4,6 @@ import {
   ActivityIndicator,
   StyleSheet,
   Text,
-  TextInput,
   TouchableOpacity,
   View,
 } from 'react-native';
@@ -17,6 +16,7 @@ import {
 } from '../../api/analyzer';
 import Screen from '../../components/Screen';
 import ToonCard from '../../components/ToonCard';
+import ToonTextField from '../../components/ToonTextField';
 import { useTheme } from '../../theme';
 
 export default function AnalyzerHomeScreen() {
@@ -124,21 +124,14 @@ export default function AnalyzerHomeScreen() {
         <View style={styles.backSpacer} />
       </View>
 
-      <TextInput
-        value={query}
-        onChangeText={onQueryChange}
-        placeholder="Search ticker or company…"
-        placeholderTextColor={theme.colors.muted}
-        autoCapitalize="characters"
-        style={[
-          styles.search,
-          {
-            color: theme.colors.text,
-            borderColor: theme.colors.borderSoft,
-            backgroundColor: theme.colors.card,
-          },
-        ]}
-      />
+      <View style={styles.searchWrap}>
+        <ToonTextField
+          value={query}
+          onChangeText={onQueryChange}
+          placeholder="Search ticker or company…"
+          autoCapitalize="characters"
+        />
+      </View>
 
       {searching ? (
         <ActivityIndicator color={theme.colors.primary} style={styles.loader} />
@@ -201,15 +194,9 @@ const styles = StyleSheet.create({
   back: { fontSize: 16, fontWeight: '700', minWidth: 64 },
   title: { fontSize: 20, fontWeight: '900', flex: 1, textAlign: 'center' },
   backSpacer: { minWidth: 64 },
-  search: {
-    marginHorizontal: 16,
+  searchWrap: {
+    paddingHorizontal: 16,
     marginBottom: 12,
-    borderWidth: 1.5,
-    borderRadius: 12,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-    fontSize: 16,
-    fontWeight: '600',
   },
   loader: { marginBottom: 8 },
   section: { marginHorizontal: 16, marginBottom: 12 },

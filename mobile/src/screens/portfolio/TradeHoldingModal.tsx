@@ -1,21 +1,14 @@
 import { RouteProp, useRoute } from '@react-navigation/native';
 import React, { useState } from 'react';
-import {
-  Alert,
-  KeyboardAvoidingView,
-  Platform,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  View,
-} from 'react-native';
+import { Alert, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { addTransaction, getQuote } from '../../api/portfolio';
 import { getApiErrorMessage } from '../../api/errors';
 import { TrackerStackParamList } from '../../navigation/TrackerNavigator';
+import KeyboardAwareScroll from '../../components/KeyboardAwareScroll';
 import Screen from '../../components/Screen';
 import ToonButton from '../../components/ToonButton';
+import ToonTextField from '../../components/ToonTextField';
+import { formLayout } from '../../theme/form';
 import { useTheme } from '../../theme';
 
 type Route = RouteProp<TrackerStackParamList, 'TradeHolding'>;
@@ -83,11 +76,7 @@ export default function TradeHoldingModal({
 
   return (
     <Screen>
-      <KeyboardAvoidingView
-        style={styles.flex}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-      >
-        <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+      <KeyboardAwareScroll contentContainerStyle={styles.content}>
           <TouchableOpacity onPress={() => navigation.goBack()}>
             <Text style={[styles.cancel, { color: theme.colors.primary }]}>Cancel</Text>
           </TouchableOpacity>
@@ -135,21 +124,12 @@ export default function TradeHoldingModal({
 
           <Text style={[styles.label, { color: theme.colors.muted }]}>Shares</Text>
           <View style={styles.qtyRow}>
-            <TextInput
+            <ToonTextField
               value={quantity}
               onChangeText={setQuantity}
               keyboardType="decimal-pad"
               placeholder="0"
-              placeholderTextColor={theme.colors.muted}
-              style={[
-                styles.input,
-                styles.qtyInput,
-                {
-                  color: theme.colors.text,
-                  borderColor: theme.colors.borderSoft,
-                  backgroundColor: theme.colors.card,
-                },
-              ]}
+              style={styles.qtyInput}
             />
             {side === 'sell' && maxQuantity != null ? (
               <TouchableOpacity onPress={fillMaxSell}>
@@ -161,36 +141,18 @@ export default function TradeHoldingModal({
           </View>
 
           <Text style={[styles.label, { color: theme.colors.muted }]}>Price per share</Text>
-          <TextInput
+          <ToonTextField
             value={price}
             onChangeText={setPrice}
             keyboardType="decimal-pad"
             placeholder="0.00"
-            placeholderTextColor={theme.colors.muted}
-            style={[
-              styles.input,
-              {
-                color: theme.colors.text,
-                borderColor: theme.colors.borderSoft,
-                backgroundColor: theme.colors.card,
-              },
-            ]}
           />
 
           <Text style={[styles.label, { color: theme.colors.muted }]}>Note (optional)</Text>
-          <TextInput
+          <ToonTextField
             value={note}
             onChangeText={setNote}
             placeholder="DCA, rebalance…"
-            placeholderTextColor={theme.colors.muted}
-            style={[
-              styles.input,
-              {
-                color: theme.colors.text,
-                borderColor: theme.colors.borderSoft,
-                backgroundColor: theme.colors.card,
-              },
-            ]}
           />
 
           <ToonButton
@@ -198,15 +160,14 @@ export default function TradeHoldingModal({
             onPress={() => void handleSave()}
             loading={loading}
             color={side === 'buy' ? theme.colors.primary : theme.colors.expense}
+            style={styles.saveBtn}
           />
-        </ScrollView>
-      </KeyboardAvoidingView>
+      </KeyboardAwareScroll>
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  flex: { flex: 1 },
   content: { padding: 16, paddingBottom: 40 },
   cancel: { fontSize: 16, fontWeight: '700', marginBottom: 12 },
   title: { fontSize: 24, fontWeight: '900', marginBottom: 16 },
@@ -220,16 +181,16 @@ const styles = StyleSheet.create({
   },
   sideText: { fontSize: 15, fontWeight: '800' },
   link: { fontSize: 14, fontWeight: '700', marginBottom: 8 },
-  label: { fontSize: 12, fontWeight: '700', marginBottom: 6, marginTop: 12 },
+  label: {
+    fontSize: 12,
+    fontWeight: '700',
+    marginBottom: 8,
+    marginTop: formLayout.fieldGap,
+    textTransform: 'uppercase',
+    letterSpacing: 0.6,
+  },
   qtyRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   qtyInput: { flex: 1 },
-  input: {
-    borderWidth: 1.5,
-    borderRadius: 12,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-    fontSize: 16,
-    fontWeight: '600',
-  },
   maxBtn: { fontSize: 13, fontWeight: '800' },
+  saveBtn: { marginTop: formLayout.sectionGap },
 });

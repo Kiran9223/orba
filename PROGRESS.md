@@ -22,9 +22,10 @@ Orba is a **financial wellness** app: **Pulse · Spend · (+) · Wealth · You**
 | **Module 2** — Portfolio | ✅ Quotes, P&L, allocation, performance, buy/sell, closed history |
 | **Module 3** — Stock analyzer | ✅ Search, chart, fundamentals, sentiment, watchlist, deep analysis |
 | **Module 4** — Daily picks | ✅ Screener, per-day snapshots, why summary, 30-day history |
-| **UI** — Wellness revamp (Option C) | ✅ Grow: Stock analyzer + Daily picks live on Pulse |
+| **Module 5** — Financial chat | ✅ Claude + portfolio/spend context, sessions, 10/day limit |
+| **UI** — Wellness revamp (Option C) | ✅ Grow: analyzer, picks, chat on Pulse |
 | **Deploy** — Railway + prod API URL | ⬜ Deferred (by choice) |
-| **Modules 5–6** | ⬜ Not started |
+| **Module 6** — Couple mode | ✅ Core done (link, shared NW, scores, shared expenses) |
 
 ### App map (what works today)
 
@@ -35,7 +36,8 @@ Orba is a **financial wellness** app: **Pulse · Spend · (+) · Wealth · You**
 | **+** | Add expense or income |
 | **Wealth** | Net worth, allocation donut, 6‑month performance, holdings, add holding, closed positions |
 | **You** | Profile, theme (auto/light/dark), couple teaser, logout |
-| **Stacks** | Summary, Plan & budgets, holding detail, buy/sell, **Analyzer**, **Stock detail**, **Daily picks** |
+| **Stacks** | Summary, Plan, holdings, **Analyzer**, **Daily picks**, **Financial chat**, **Couple mode** |
+| **You** | Couple mode (invite, shared net worth, scores) |
 
 ### Backend highlights
 
@@ -44,6 +46,8 @@ Orba is a **financial wellness** app: **Pulse · Spend · (+) · Wealth · You**
 - **Module 2:** holdings, trades, summary, net worth, performance, closed holdings, market quotes
 - **Module 3:** `/analyzer/*` — search, chart, fundamentals, sentiment, deep analysis, watchlist
 - **Module 4:** `/picks/today`, `/picks/history`, `/picks/date/{date}` — daily batches in Postgres
+- **Module 5:** `/chat/*` — financial Q&A with user context
+- **Module 6:** `/couple/*` — full couple mode (linking, shared views, goals, money date, milestones, guardrails, WS sync)
 - Market data: Polygon → yfinance; Redis caches (quotes, analysis, picks rationale)
 
 ### Run locally
@@ -51,7 +55,7 @@ Orba is a **financial wellness** app: **Pulse · Spend · (+) · Wealth · You**
 ```text
 backend:  uvicorn main:app --reload --host 0.0.0.0 --port 8000
 mobile:   npx expo start  (EXPO_PUBLIC_API_URL = PC LAN IP on phone)
-migrate:  alembic upgrade head   (through 0007)
+migrate:  alembic upgrade head   (through 0010)
 ```
 
 Optional `backend/.env`: `POLYGON_API_KEY`, `UPSTASH_REDIS_URL`, `HUGGINGFACE_API_KEY`, `ANTHROPIC_API_KEY`
@@ -66,8 +70,8 @@ Optional `backend/.env`: `POLYGON_API_KEY`, `UPSTASH_REDIS_URL`, `HUGGINGFACE_AP
 | **2** | Portfolio tracker | ✅ Done — device-tested |
 | **3** | Stock analyzer | ✅ Done (local) |
 | **4** | Daily picks | ✅ Done (local) |
-| **5** | AI financial chat | ⬜ Not started |
-| **6** | Couple mode | ⬜ Not started |
+| **5** | AI financial chat | ✅ Done (local) |
+| **6** | Couple mode | ✅ Core done (local) |
 | **7** | Deployment & CI | ⬜ Railway pending |
 
 ### Module 1 — detail
@@ -119,11 +123,57 @@ Optional `backend/.env`: `POLYGON_API_KEY`, `UPSTASH_REDIS_URL`, `HUGGINGFACE_AP
 | 5 | Migration `0007` — `why_summary` per pick | ✅ |
 | 6 | Saved-by-day UX + 30-day history + `/picks/date/{date}` | ✅ |
 
+### Module 5 — detail
+
+| Step | Task | Status |
+|------|------|--------|
+| 1 | Migration `0008` — chat_sessions + chat_messages | ✅ |
+| 2 | Portfolio + spending context for Claude | ✅ |
+| 3 | Send message API + 10/day Redis limit | ✅ |
+| 4 | NDJSON stream endpoint (optional) | ✅ |
+| 5 | Mobile chat UI + suggested questions | ✅ |
+
 ---
 
 ## Daily log
 
 <!-- Newest day at top -->
+
+### 2026-06-01 — Module 6: Couple mode (core)
+
+**Done**
+
+- [x] Migrations `0009` couples + `0010` expense visibility
+- [x] Invite / join / unlink APIs
+- [x] Shared net worth, compatibility & health scores, shared expenses
+- [x] Mobile Couple mode screen (You tab)
+- [x] Share with partner toggle on add expense
+
+**Later**
+
+- [x] Shared savings goals CRUD (`0012`, `/couple/savings-goals`)
+- [x] Money date planner (`0013`, Claude + 30d Redis cache, `/couple/money-date`)
+- [x] Milestones + guardrails (`0014`, `/couple/milestones`, `/couple/guardrails`)
+- [x] WebSocket couple sync (`/couple/ws`, live refresh on partner actions)
+
+---
+
+### 2026-06-01 — Module 5: Financial chat
+
+**Done**
+
+- [x] Migration `0008` — `chat_sessions` + `chat_messages`
+- [x] Context: monthly spend, net worth, portfolio, holdings
+- [x] APIs: sessions, messages, send (Claude), usage, suggested questions, NDJSON stream
+- [x] Rate limit: 10 Claude calls/user/day (Redis)
+- [x] Mobile: Pulse → Financial chat, bubbles, suggested chips, New chat
+
+**Next**
+
+- [ ] `alembic upgrade head` (0008)
+- [ ] `ANTHROPIC_API_KEY` required for chat
+
+---
 
 ### 2026-06-01 — Daily picks polish + progress sync
 

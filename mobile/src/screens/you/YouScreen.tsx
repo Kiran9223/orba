@@ -1,3 +1,4 @@
+import { useNavigation } from '@react-navigation/native';
 import Constants from 'expo-constants';
 import React from 'react';
 import { Alert, ScrollView, StyleSheet, Text } from 'react-native';
@@ -6,11 +7,13 @@ import ThemeSwitcher from '../../components/ThemeSwitcher';
 import ToonButton from '../../components/ToonButton';
 import ToonCard from '../../components/ToonCard';
 import Screen from '../../components/Screen';
+import { openCoupleMode } from '../../navigation/openCoupleMode';
 import { useAuth } from '../../store/authStore';
 import { useTheme } from '../../theme';
 
 export default function YouScreen() {
   const theme = useTheme();
+  const navigation = useNavigation();
   const { email, userId, clearAuth } = useAuth();
   const appVersion = Constants.expoConfig?.version ?? '1.0.0';
 
@@ -54,10 +57,8 @@ export default function YouScreen() {
           <MoreMenuRow
             icon="💑"
             label="Couple mode"
-            subtitle="Shared goals & net worth — coming soon"
-            onPress={() =>
-              Alert.alert('Coming soon', 'Partner linking arrives in a future update.')
-            }
+            subtitle="Link partner · shared net worth & spending"
+            onPress={() => openCoupleMode(navigation)}
           />
         </ToonCard>
 

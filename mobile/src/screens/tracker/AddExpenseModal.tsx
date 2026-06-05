@@ -2,8 +2,6 @@ import DateTimePicker from '@react-native-community/datetimepicker';
 import React, { useEffect, useState } from 'react';
 import {
   Alert,
-  KeyboardAvoidingView,
-  Platform,
   ScrollView,
   StyleSheet,
   Text,
@@ -11,6 +9,7 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
+import { getCoupleStatus } from '../../api/couple';
 import {
   CategoryResponse,
   createExpense,
@@ -20,8 +19,11 @@ import {
 import { getApiErrorMessage } from '../../api/errors';
 import CategoryChip from '../../components/CategoryChip';
 import ToonBadge from '../../components/ToonBadge';
+import KeyboardAwareScroll from '../../components/KeyboardAwareScroll';
 import Screen from '../../components/Screen';
 import ToonButton from '../../components/ToonButton';
+import ToonTextField from '../../components/ToonTextField';
+import { formInput, formLayout } from '../../theme/form';
 import { categoryColor } from '../../constants/categoryColors';
 import { useTheme } from '../../theme';
 
@@ -36,9 +38,14 @@ export default function AddExpenseModal({ navigation }: any) {
   const [selectedCatId, setSelectedCatId] = useState<string | null>(null);
   const [categories, setCategories] = useState<CategoryResponse[]>([]);
   const [loading, setLoading] = useState(false);
+  const [canShare, setCanShare] = useState(false);
+  const [shareWithPartner, setShareWithPartner] = useState(false);
 
   useEffect(() => {
     getCategories().then(setCategories).catch(() => {});
+    getCoupleStatus()
+      .then((s) => setCanShare(s.status === 'active' && !!s.partner))
+      .catch(() => setCanShare(false));
   }, []);
 
   const formatDate = (d: Date) =>
@@ -65,6 +72,7 @@ export default function AddExpenseModal({ navigation }: any) {
           date: formatISODate(date),
           ...(selectedCatId ? { category_id: selectedCatId } : {}),
           ...(note.trim() ? { note: note.trim() } : {}),
+          ...(shareWithPartner ? { share_with_partner: true } : {}),
         });
       } else {
         await createIncome({
@@ -86,20 +94,15 @@ export default function AddExpenseModal({ navigation }: any) {
 
   return (
     <Screen edges={['top', 'left', 'right', 'bottom']}>
-      <KeyboardAvoidingView
-        style={styles.flex}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-      >
-        {/* Header */}
-        <View style={[styles.header, { borderBottomColor: theme.colors.borderSoft }]}>
-          <TouchableOpacity onPress={() => navigation.goBack()} hitSlop={12}>
-            <Text style={[styles.close, { color: theme.colors.muted }]}>✕</Text>
-          </TouchableOpacity>
-          <Text style={[styles.title, { color: theme.colors.text }]}>Add transaction</Text>
-          <View style={{ width: 32 }} />
-        </View>
+      <View style={[styles.header, { borderBottomColor: theme.colors.borderSoft }]}>
+        <TouchableOpacity onPress={() => navigation.goBack()} hitSlop={12}>
+          <Text style={[styles.close, { color: theme.colors.muted }]}>✕</Text>
+        </TouchableOpacity>
+        <Text style={[styles.title, { color: theme.colors.text }]}>Add transaction</Text>
+        <View style={{ width: 32 }} />
+      </View>
 
-        <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
+      <KeyboardAwareScroll contentContainerStyle={styles.body}>
           {/* Tab toggle */}
           <View style={[styles.tabRow, { backgroundColor: theme.colors.surface }]}>
             {(['expense', 'income'] as const).map((t) => (
@@ -146,14 +149,8 @@ export default function AddExpenseModal({ navigation }: any) {
           </View>
 
           {/* Description */}
-          <TextInput
-            style={[
-              styles.input,
-              { backgroundColor: theme.colors.card, color: theme.colors.text,
-                borderColor: theme.colors.borderSoft },
-            ]}
+          <ToonTextField
             placeholder={tab === 'expense' ? 'Description (e.g. Grocery run)' : 'Source (e.g. Salary)'}
-            placeholderTextColor={theme.colors.muted}
             value={description}
             onChangeText={setDescription}
           />
@@ -193,6 +190,26 @@ export default function AddExpenseModal({ navigation }: any) {
             </View>
           )}
 
+          {tab === 'expense' && canShare ? (
+            <TouchableOpacity
+              onPress={() => setShareWithPartner((v) => !v)}
+              style={[
+                styles.shareRow,
+                {
+                  borderColor: shareWithPartner ? theme.colors.couple : theme.colors.borderSoft,
+                  backgroundColor: theme.colors.card,
+                },
+              ]}
+            >
+              <Text style={[styles.shareLabel, { color: theme.colors.text }]}>
+                Share with partner
+              </Text>
+              <Text style={{ color: shareWithPartner ? theme.colors.couple : theme.colors.muted }}>
+                {shareWithPartner ? '✓' : '○'}
+              </Text>
+            </TouchableOpacity>
+          ) : null}
+
           {/* Date */}
           <TouchableOpacity
             onPress={() => setShowDatePicker(true)}
@@ -216,14 +233,8 @@ export default function AddExpenseModal({ navigation }: any) {
           )}
 
           {/* Note */}
-          <TextInput
-            style={[
-              styles.input,
-              { backgroundColor: theme.colors.card, color: theme.colors.text,
-                borderColor: theme.colors.borderSoft },
-            ]}
+          <ToonTextField
             placeholder="Add a note (optional)"
-            placeholderTextColor={theme.colors.muted}
             value={note}
             onChangeText={setNote}
           />
@@ -235,14 +246,12 @@ export default function AddExpenseModal({ navigation }: any) {
             color={tabActiveColor}
             style={styles.addBtn}
           />
-        </ScrollView>
-      </KeyboardAvoidingView>
+      </KeyboardAwareScroll>
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  flex: { flex: 1 },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -253,30 +262,32 @@ const styles = StyleSheet.create({
   },
   close: { fontSize: 20, fontWeight: '700', width: 32, textAlign: 'center' },
   title: { fontSize: 16, fontWeight: '800' },
-  body: { padding: 20, gap: 16 },
+  body: { padding: 20, gap: formLayout.fieldGap },
   tabRow: { flexDirection: 'row', borderRadius: 12, overflow: 'hidden' },
   tabBtn: { flex: 1, alignItems: 'center', paddingVertical: 12 },
   tabLabel: { fontSize: 15, fontWeight: '800' },
   amountWrap: { alignItems: 'center', paddingVertical: 8 },
   amountInput: { fontSize: 52, fontWeight: '900', textAlign: 'center', minWidth: 200 },
-  input: {
-    borderRadius: 14,
-    borderWidth: 1.5,
-    paddingHorizontal: 16,
-    paddingVertical: 13,
-    fontSize: 15,
-    fontWeight: '600',
-  },
   catSection: { gap: 8 },
   sectionLabel: { fontSize: 12, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 0.8 },
   catRow: { gap: 8, paddingRight: 8 },
+  shareRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    borderRadius: formInput.borderRadius,
+    borderWidth: formInput.borderWidthFocused,
+    paddingHorizontal: formInput.paddingHorizontal,
+    paddingVertical: formInput.paddingVertical,
+  },
+  shareLabel: { fontSize: 15, fontWeight: '700' },
   dateRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    borderRadius: 14,
-    borderWidth: 1.5,
-    paddingHorizontal: 16,
-    paddingVertical: 13,
+    borderRadius: formInput.borderRadius,
+    borderWidth: formInput.borderWidth,
+    paddingHorizontal: formInput.paddingHorizontal,
+    paddingVertical: formInput.paddingVertical,
   },
   dateText: { fontSize: 15, fontWeight: '600' },
   addBtn: { marginTop: 8 },

@@ -11,10 +11,16 @@ export function registerUnauthorizedHandler(handler: () => void) {
   unauthorizedHandler = handler;
 }
 
+/** Default for most API calls (ms). */
+export const API_TIMEOUT_MS = 15000;
+
+/** Claude, screener, and first-run daily picks can exceed 15s. */
+export const AI_REQUEST_TIMEOUT_MS = 120000;
+
 const client = axios.create({
   baseURL: process.env.EXPO_PUBLIC_API_URL ?? 'http://10.0.2.2:8000',
   headers: { 'Content-Type': 'application/json' },
-  timeout: 15000,
+  timeout: API_TIMEOUT_MS,
 });
 
 client.interceptors.request.use(async (config) => {
@@ -39,5 +45,11 @@ client.interceptors.response.use(
     return Promise.reject(error);
   },
 );
+
+/** WebSocket base URL (http→ws, https→wss) matching the REST API host. */
+export function getWebSocketBaseUrl(): string {
+  const http = process.env.EXPO_PUBLIC_API_URL ?? 'http://10.0.2.2:8000';
+  return http.replace(/^http/i, (m) => (m.toLowerCase() === 'https' ? 'wss' : 'ws'));
+}
 
 export default client;

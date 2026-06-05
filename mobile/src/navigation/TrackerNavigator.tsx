@@ -14,6 +14,8 @@ import TradeHoldingModal from '../screens/portfolio/TradeHoldingModal';
 import YouScreen from '../screens/you/YouScreen';
 import AnalyzerHomeScreen from '../screens/grow/AnalyzerHomeScreen';
 import DailyPicksScreen from '../screens/grow/DailyPicksScreen';
+import FinancialChatScreen from '../screens/grow/FinancialChatScreen';
+import CoupleModeScreen from '../screens/couple/CoupleModeScreen';
 import StockDetailScreen from '../screens/grow/StockDetailScreen';
 import { useTheme } from '../theme';
 
@@ -40,6 +42,8 @@ export type TrackerStackParamList = {
   Plan: undefined;
   AnalyzerHome: undefined;
   DailyPicks: undefined;
+  FinancialChat: undefined;
+  CoupleMode: undefined;
   StockDetail: { symbol: string };
 };
 
@@ -197,6 +201,16 @@ export default function TrackerNavigator() {
       <Stack.Screen
         name="DailyPicks"
         component={DailyPicksScreen}
+        options={{ presentation: 'card' }}
+      />
+      <Stack.Screen
+        name="FinancialChat"
+        component={FinancialChatScreen}
+        options={{ presentation: 'card' }}
+      />
+      <Stack.Screen
+        name="CoupleMode"
+        component={CoupleModeScreen}
         options={{ presentation: 'card' }}
       />
       <Stack.Screen

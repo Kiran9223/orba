@@ -16,6 +16,7 @@ class ExpenseCreate(BaseModel):
     date: date
     is_recurring: bool = False
     recurrence_pattern: Optional[str] = None
+    share_with_partner: bool = False
 
     @field_validator("amount")
     @classmethod
@@ -33,6 +34,7 @@ class ExpenseUpdate(BaseModel):
     date: Optional[date] = None
     is_recurring: Optional[bool] = None
     recurrence_pattern: Optional[str] = None
+    share_with_partner: Optional[bool] = None
 
     @field_validator("amount")
     @classmethod
@@ -55,5 +57,7 @@ class ExpenseResponse(BaseModel):
     is_recurring: bool
     recurrence_pattern: Optional[str]
     ai_categorized: bool
+    visibility: str = "private"
+    couple_id: Optional[uuid.UUID] = None
     created_at: datetime
     updated_at: datetime

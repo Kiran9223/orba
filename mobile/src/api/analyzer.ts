@@ -1,4 +1,4 @@
-import client from './client';
+import client, { AI_REQUEST_TIMEOUT_MS } from './client';
 import { getQuote } from './portfolio';
 
 export type ChartRange = '1d' | '1w' | '1m' | '1y';
@@ -98,6 +98,8 @@ export async function getSentiment(symbol: string): Promise<SentimentResponse> {
 export async function getDeepAnalysis(symbol: string): Promise<DeepAnalysis> {
   const { data } = await client.post<DeepAnalysis>(
     `/api/v1/analyzer/${encodeURIComponent(symbol)}/analyze`,
+    {},
+    { timeout: AI_REQUEST_TIMEOUT_MS },
   );
   return data;
 }

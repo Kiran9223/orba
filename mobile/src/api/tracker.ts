@@ -49,6 +49,7 @@ export interface ExpenseCreate {
   date: string;
   category_id?: string;
   note?: string;
+  share_with_partner?: boolean;
 }
 
 export async function createExpense(data: ExpenseCreate): Promise<ExpenseResponse> {

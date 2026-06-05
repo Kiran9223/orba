@@ -9,6 +9,7 @@ from app.ai.categorizer import categorize_expense
 from app.models.category import Category
 from app.models.expense import Expense
 from app.schemas.expense import ExpenseCreate, ExpenseResponse, ExpenseUpdate
+from app.services.couple_service import VISIBILITY_SHARED, get_active_couple_id
 
 
 def _month_range(month: int, year: int) -> tuple[date, date]:
@@ -45,6 +46,17 @@ async def create_expense(
             if fallback:
                 category_id = fallback.id
 
+    visibility = "private"
+    couple_id = None
+    if data.share_with_partner:
+        couple_id = await get_active_couple_id(db, user_id)
+        if couple_id is None:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Link with a partner before sharing expenses",
+            )
+        visibility = VISIBILITY_SHARED
+
     expense = Expense(
         user_id=user_uuid,
         category_id=category_id,
@@ -55,10 +67,24 @@ async def create_expense(
         is_recurring=data.is_recurring,
         recurrence_pattern=data.recurrence_pattern,
         ai_categorized=ai_categorized,
+        visibility=visibility,
+        couple_id=couple_id,
     )
     db.add(expense)
     await db.commit()
     await db.refresh(expense)
+
+    if visibility == VISIBILITY_SHARED and couple_id:
+        from app.core.couple_broadcast import broadcast_couple_event
+        from app.services.couple_guardrail_service import notify_if_guardrails_triggered
+
+        await broadcast_couple_event(
+            couple_id,
+            "expense.shared",
+            {"expense_id": str(expense.id), "amount": float(expense.amount)},
+        )
+        await notify_if_guardrails_triggered(db, couple_id)
+
     return ExpenseResponse.model_validate(expense)
 
 
@@ -102,11 +128,39 @@ async def update_expense(
     if expense.user_id != user_uuid:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Not your expense")
 
-    for field, value in data.model_dump(exclude_unset=True).items():
+    updates = data.model_dump(exclude_unset=True)
+    share = updates.pop("share_with_partner", None)
+    if share is not None:
+        if share:
+            couple_id = await get_active_couple_id(db, user_id)
+            if couple_id is None:
+                raise HTTPException(
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    detail="Link with a partner before sharing expenses",
+                )
+            expense.visibility = VISIBILITY_SHARED
+            expense.couple_id = couple_id
+        else:
+            expense.visibility = "private"
+            expense.couple_id = None
+
+    for field, value in updates.items():
         setattr(expense, field, value)
 
     await db.commit()
     await db.refresh(expense)
+
+    if expense.visibility == VISIBILITY_SHARED and expense.couple_id:
+        from app.core.couple_broadcast import broadcast_couple_event
+        from app.services.couple_guardrail_service import notify_if_guardrails_triggered
+
+        await broadcast_couple_event(
+            expense.couple_id,
+            "expense.shared",
+            {"expense_id": str(expense.id), "amount": float(expense.amount)},
+        )
+        await notify_if_guardrails_triggered(db, expense.couple_id)
+
     return ExpenseResponse.model_validate(expense)
 
 

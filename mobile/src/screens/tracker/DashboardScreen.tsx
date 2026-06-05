@@ -28,6 +28,7 @@ import ToonCard from '../../components/ToonCard';
 import { openAddTransaction } from '../../navigation/openAddTransaction';
 import { openAnalyzer } from '../../navigation/openAnalyzer';
 import { openDailyPicks } from '../../navigation/openDailyPicks';
+import { openFinancialChat } from '../../navigation/openFinancialChat';
 import { openPlan } from '../../navigation/openPlan';
 import { openSummary } from '../../navigation/openSummary';
 import { useAuth } from '../../store/authStore';
@@ -265,7 +266,9 @@ export default function DashboardScreen({ navigation }: Props) {
         <GrowTeaserCard
           icon="💬"
           title="Financial chat"
-          subtitle="Ask Orba with your portfolio context"
+          subtitle="Ask Orba with your spend & portfolio context"
+          comingSoon={false}
+          onPress={() => openFinancialChat(navigation)}
         />
       </ScrollView>
     </Screen>

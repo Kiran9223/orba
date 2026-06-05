@@ -1,19 +1,12 @@
 import React, { useState } from 'react';
-import {
-  Alert,
-  KeyboardAvoidingView,
-  Platform,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  View,
-} from 'react-native';
+import { Alert, StyleSheet, Text, TouchableOpacity } from 'react-native';
 import { createHolding, getQuote } from '../../api/portfolio';
 import { getApiErrorMessage } from '../../api/errors';
+import KeyboardAwareScroll from '../../components/KeyboardAwareScroll';
 import Screen from '../../components/Screen';
 import ToonButton from '../../components/ToonButton';
+import ToonTextField from '../../components/ToonTextField';
+import { formLayout } from '../../theme/form';
 import { useTheme } from '../../theme';
 
 export default function AddHoldingModal({ navigation }: { navigation: { goBack: () => void } }) {
@@ -67,31 +60,18 @@ export default function AddHoldingModal({ navigation }: { navigation: { goBack: 
 
   return (
     <Screen>
-      <KeyboardAvoidingView
-        style={styles.flex}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-      >
-        <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+      <KeyboardAwareScroll contentContainerStyle={styles.content}>
           <TouchableOpacity onPress={() => navigation.goBack()}>
             <Text style={[styles.cancel, { color: theme.colors.primary }]}>Cancel</Text>
           </TouchableOpacity>
           <Text style={[styles.title, { color: theme.colors.text }]}>Add holding</Text>
 
           <Text style={[styles.label, { color: theme.colors.muted }]}>Symbol</Text>
-          <TextInput
+          <ToonTextField
             value={symbol}
             onChangeText={setSymbol}
             autoCapitalize="characters"
             placeholder="AAPL"
-            placeholderTextColor={theme.colors.muted}
-            style={[
-              styles.input,
-              {
-                color: theme.colors.text,
-                borderColor: theme.colors.borderSoft,
-                backgroundColor: theme.colors.card,
-              },
-            ]}
           />
 
           <TouchableOpacity onPress={() => void lookupPrice()} disabled={fetchingQuote}>
@@ -101,59 +81,44 @@ export default function AddHoldingModal({ navigation }: { navigation: { goBack: 
           </TouchableOpacity>
 
           <Text style={[styles.label, { color: theme.colors.muted }]}>Shares</Text>
-          <TextInput
+          <ToonTextField
             value={quantity}
             onChangeText={setQuantity}
             keyboardType="decimal-pad"
             placeholder="10"
-            placeholderTextColor={theme.colors.muted}
-            style={[
-              styles.input,
-              {
-                color: theme.colors.text,
-                borderColor: theme.colors.borderSoft,
-                backgroundColor: theme.colors.card,
-              },
-            ]}
           />
 
           <Text style={[styles.label, { color: theme.colors.muted }]}>Price per share</Text>
-          <TextInput
+          <ToonTextField
             value={price}
             onChangeText={setPrice}
             keyboardType="decimal-pad"
             placeholder="0.00"
-            placeholderTextColor={theme.colors.muted}
-            style={[
-              styles.input,
-              {
-                color: theme.colors.text,
-                borderColor: theme.colors.borderSoft,
-                backgroundColor: theme.colors.card,
-              },
-            ]}
           />
 
-          <ToonButton label="Save" onPress={() => void handleSave()} loading={loading} />
-        </ScrollView>
-      </KeyboardAvoidingView>
+          <ToonButton
+            label="Save"
+            onPress={() => void handleSave()}
+            loading={loading}
+            style={styles.saveBtn}
+          />
+      </KeyboardAwareScroll>
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  flex: { flex: 1 },
   content: { padding: 16, paddingBottom: 40 },
   cancel: { fontSize: 16, fontWeight: '700', marginBottom: 12 },
   title: { fontSize: 24, fontWeight: '900', marginBottom: 20 },
-  label: { fontSize: 12, fontWeight: '700', marginBottom: 6, marginTop: 12 },
-  input: {
-    borderWidth: 1.5,
-    borderRadius: 12,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-    fontSize: 16,
-    fontWeight: '600',
+  label: {
+    fontSize: 12,
+    fontWeight: '700',
+    marginBottom: 8,
+    marginTop: formLayout.fieldGap,
+    textTransform: 'uppercase',
+    letterSpacing: 0.6,
   },
   link: { fontSize: 14, fontWeight: '700', marginTop: 8 },
+  saveBtn: { marginTop: formLayout.sectionGap },
 });

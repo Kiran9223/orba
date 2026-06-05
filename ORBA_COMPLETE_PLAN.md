@@ -343,22 +343,22 @@ orba/
 ### Module 5 — AI Financial Chat
 | Step | Task | Status |
 |---|---|---|
-| 1 | Claude chat endpoint with portfolio context | ⬜ Pending |
-| 2 | Streaming response (SSE) | ⬜ Pending |
-| 3 | Chat history storage | ⬜ Pending |
-| 4 | Mobile UI (chat interface + streaming) | ⬜ Pending |
+| 1 | Claude chat endpoint with portfolio context | ✅ Complete |
+| 2 | Streaming response (NDJSON) | ✅ Complete (optional; mobile uses full response) |
+| 3 | Chat history storage | ✅ Complete (`0008` sessions + messages) |
+| 4 | Mobile UI (chat interface + suggested questions) | ✅ Complete |
 
 ### Module 6 — Couple Mode
 | Step | Task | Status |
 |---|---|---|
-| 1 | Couples table + invite code system | ⬜ Pending |
-| 2 | Shared net worth + expense split API | ⬜ Pending |
-| 3 | Savings goals CRUD | ⬜ Pending |
-| 4 | Compatibility + health score algorithms | ⬜ Pending |
-| 5 | Money date planner (Claude, monthly cache) | ⬜ Pending |
-| 6 | Milestones + guardrails | ⬜ Pending |
-| 7 | WebSocket real-time sync | ⬜ Pending |
-| 8 | Mobile UI (all couple mode screens) | ⬜ Pending |
+| 1 | Couples table + invite code system | ✅ Complete |
+| 2 | Shared net worth + shared expenses API | ✅ Complete |
+| 3 | Savings goals CRUD | ✅ Complete |
+| 4 | Compatibility + health score algorithms | ✅ Complete (rule-based) |
+| 5 | Money date planner (Claude, monthly cache) | ✅ Complete |
+| 6 | Milestones + guardrails | ✅ Complete |
+| 7 | WebSocket real-time sync | ✅ Complete |
+| 8 | Mobile UI (couple screen + share toggle) | ✅ Complete |
 
 ### Module 7 — Deployment
 | Step | Task | Status |

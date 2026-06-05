@@ -5,6 +5,12 @@ from app.models.expense import Expense
 from app.models.holding import Holding, HoldingTransaction
 from app.models.income import Income
 from app.models.user import User
+from app.models.chat import ChatMessage, ChatSession
+from app.models.couple import Couple, CoupleMember
+from app.models.couple_savings_goal import CoupleSavingsGoal
+from app.models.couple_money_date import CoupleMoneyDatePlan
+from app.models.couple_guardrail import CoupleGuardrail
+from app.models.couple_milestone import CoupleMilestone
 from app.models.daily_pick import DailyPick, DailyPickBatch
 from app.models.watchlist import WatchlistItem
 
@@ -20,4 +26,12 @@ __all__ = [
     "WatchlistItem",
     "DailyPickBatch",
     "DailyPick",
+    "ChatSession",
+    "ChatMessage",
+    "Couple",
+    "CoupleMember",
+    "CoupleSavingsGoal",
+    "CoupleMoneyDatePlan",
+    "CoupleGuardrail",
+    "CoupleMilestone",
 ]

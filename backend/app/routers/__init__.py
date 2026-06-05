@@ -1,5 +1,7 @@
 from fastapi import APIRouter
 
+from app.routers.chat import router as chat_router
+from app.routers.couple import router as couple_router
 from app.routers.budgets import router as budgets_router
 from app.routers.categories import router as categories_router
 from app.routers.expenses import router as expenses_router
@@ -20,3 +22,5 @@ api_router.include_router(market_router)
 api_router.include_router(portfolio_router)
 api_router.include_router(analyzer_router)
 api_router.include_router(picks_router)
+api_router.include_router(chat_router)
+api_router.include_router(couple_router)

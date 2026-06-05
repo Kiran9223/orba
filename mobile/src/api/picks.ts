@@ -1,4 +1,4 @@
-import client from './client';
+import client, { AI_REQUEST_TIMEOUT_MS } from './client';
 
 export interface DailyPickItem {
   symbol: string;
@@ -26,7 +26,9 @@ export interface DailyPicksHistoryResponse {
 }
 
 export async function getTodayPicks(): Promise<DailyPicksResponse> {
-  const { data } = await client.get<DailyPicksResponse>('/api/v1/picks/today');
+  const { data } = await client.get<DailyPicksResponse>('/api/v1/picks/today', {
+    timeout: AI_REQUEST_TIMEOUT_MS,
+  });
   return data;
 }
 

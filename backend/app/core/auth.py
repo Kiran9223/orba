@@ -23,11 +23,8 @@ def get_jwks() -> dict:
     return response.json()
 
 
-async def get_current_user(
-    credentials: HTTPAuthorizationCredentials = Depends(security),
-) -> str:
-    """Validate Supabase-issued Bearer JWT (ES256 or HS256) and return the sub claim."""
-    token = credentials.credentials
+def decode_user_id_from_token(token: str) -> str:
+    """Validate JWT string and return Supabase user id (sub)."""
     try:
         jwks = get_jwks()
         payload = jwt.decode(
@@ -43,3 +40,10 @@ async def get_current_user(
     except JWTError as e:
         print(f"JWT decode error: {type(e).__name__}: {e}")
         raise HTTPException(status_code=401, detail=f"Invalid or expired token: {str(e)}")
+
+
+async def get_current_user(
+    credentials: HTTPAuthorizationCredentials = Depends(security),
+) -> str:
+    """Validate Supabase-issued Bearer JWT (ES256 or HS256) and return the sub claim."""
+    return decode_user_id_from_token(credentials.credentials)

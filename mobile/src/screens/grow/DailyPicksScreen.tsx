@@ -15,7 +15,7 @@ import {
   getPicksHistory,
   getTodayPicks,
 } from '../../api/picks';
-import { getApiErrorMessage } from '../../api/errors';
+import { getApiErrorMessage, isTimeoutError } from '../../api/errors';
 import AmountText from '../../components/AmountText';
 import FormattedAnalysis from '../../components/FormattedAnalysis';
 import Screen from '../../components/Screen';
@@ -176,13 +176,21 @@ export default function DailyPicksScreen() {
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (retryToday = false) => {
     try {
       setError(null);
-      const [todayData, histData] = await Promise.all([
-        getTodayPicks(),
-        getPicksHistory(30),
-      ]);
+      let todayData: Awaited<ReturnType<typeof getTodayPicks>>;
+      try {
+        todayData = await getTodayPicks();
+      } catch (todayErr) {
+        if (isTimeoutError(todayErr) && !retryToday) {
+          await new Promise((r) => setTimeout(r, 3000));
+          todayData = await getTodayPicks();
+        } else {
+          throw todayErr;
+        }
+      }
+      const histData = await getPicksHistory(30);
       setToday(todayData);
       const past = histData.batches.filter((b) => b.pick_date !== todayData.pick_date);
       setHistory(past);
@@ -233,7 +241,8 @@ export default function DailyPicksScreen() {
         <View style={styles.center}>
           <ActivityIndicator color={theme.colors.primary} size="large" />
           <Text style={[styles.loadingHint, { color: theme.colors.muted }]}>
-            Running screener…
+            Running screener and AI summaries… this can take up to a minute the first time
+            today.
           </Text>
         </View>
       ) : (
