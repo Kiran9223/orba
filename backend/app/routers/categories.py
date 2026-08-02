@@ -7,7 +7,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.auth import get_current_user
 from app.core.database import get_db
 from app.models.category import Category
-from app.schemas.category import CategoryCreate, CategoryResponse
+from app.schemas.category import CategoryCreate, CategoryResponse, CategoryUpdate
 
 router = APIRouter(prefix="/categories", tags=["Categories"])
 
@@ -43,6 +43,35 @@ async def create_category(
         is_default=False,
     )
     db.add(category)
+    await db.commit()
+    await db.refresh(category)
+    return CategoryResponse.model_validate(category)
+
+
+@router.patch("/{category_id}", response_model=CategoryResponse)
+async def update_category(
+    category_id: uuid.UUID,
+    data: CategoryUpdate,
+    db: AsyncSession = Depends(get_db),
+    user_id: str = Depends(get_current_user),
+) -> CategoryResponse:
+    """Update a custom category owned by the current user."""
+    user_uuid = uuid.UUID(user_id)
+    result = await db.execute(select(Category).where(Category.id == category_id))
+    category = result.scalar_one_or_none()
+    if category is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Category not found")
+    if category.is_default or category.user_id != user_uuid:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Cannot edit system categories or categories owned by another user",
+        )
+    if data.name is not None:
+        category.name = data.name
+    if data.icon is not None:
+        category.icon = data.icon
+    if data.color is not None:
+        category.color = data.color
     await db.commit()
     await db.refresh(category)
     return CategoryResponse.model_validate(category)

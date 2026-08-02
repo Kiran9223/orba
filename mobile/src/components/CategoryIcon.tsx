@@ -18,7 +18,13 @@ export const CATEGORY_EMOJI: Record<string, string> = {
   coffee: '☕',
   gym: '💪',
   gift: '🎁',
+  'credit-card': '💳',
+  paw: '🐾',
+  baby: '👶',
+  subscription: '📱',
 };
+
+export const CATEGORY_ICON_KEYS = Object.keys(CATEGORY_EMOJI);
 
 interface Props {
   icon: string;

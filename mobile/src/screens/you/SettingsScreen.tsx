@@ -1,17 +1,16 @@
 import { useNavigation } from '@react-navigation/native';
 import Constants from 'expo-constants';
 import React from 'react';
-import { Alert, ScrollView, StyleSheet, Text } from 'react-native';
+import { Alert, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import MoreMenuRow from '../../components/MoreMenuRow';
 import ThemeSwitcher from '../../components/ThemeSwitcher';
 import ToonButton from '../../components/ToonButton';
 import ToonCard from '../../components/ToonCard';
 import Screen from '../../components/Screen';
-import { openCoupleMode } from '../../navigation/openCoupleMode';
 import { useAuth } from '../../store/authStore';
 import { useTheme } from '../../theme';
 
-export default function YouScreen() {
+export default function SettingsScreen() {
   const theme = useTheme();
   const navigation = useNavigation();
   const { email, userId, clearAuth } = useAuth();
@@ -31,14 +30,21 @@ export default function YouScreen() {
   };
 
   return (
-    <Screen>
+    <Screen edges={['top', 'left', 'right', 'bottom']}>
+      <View style={[styles.topBar, { borderBottomColor: theme.colors.borderSoft }]}>
+        <TouchableOpacity onPress={() => navigation.goBack()} hitSlop={12}>
+          <Text style={[styles.back, { color: theme.colors.muted }]}>‹</Text>
+        </TouchableOpacity>
+        <Text style={[styles.topTitle, { color: theme.colors.text }]}>Settings</Text>
+        <View style={{ width: 32 }} />
+      </View>
+
       <ScrollView
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
       >
-        <Text style={[styles.title, { color: theme.colors.text }]}>You</Text>
         <Text style={[styles.subtitle, { color: theme.colors.muted }]}>
-          Profile, appearance & account
+          Profile, categories, cards & appearance
         </Text>
 
         <ToonCard accent={theme.colors.primary} style={styles.section}>
@@ -55,14 +61,23 @@ export default function YouScreen() {
 
         <ToonCard soft style={styles.section}>
           <MoreMenuRow
-            icon="💑"
-            label="Couple mode"
-            subtitle="Link partner · shared net worth & spending"
-            onPress={() => openCoupleMode(navigation)}
+            icon="🏷️"
+            label="Categories"
+            subtitle="Add custom expense categories"
+            onPress={() => navigation.navigate('Categories' as never)}
           />
         </ToonCard>
 
-        <Text style={[styles.groupTitle, { color: theme.colors.text }]}>Settings</Text>
+        <ToonCard soft style={styles.section}>
+          <MoreMenuRow
+            icon="💳"
+            label="Cards"
+            subtitle="Tag expenses with debit or credit cards"
+            onPress={() => navigation.navigate('PaymentMethods' as never)}
+          />
+        </ToonCard>
+
+        <Text style={[styles.groupTitle, { color: theme.colors.text }]}>Appearance</Text>
 
         <ToonCard soft style={styles.section}>
           <ThemeSwitcher />
@@ -91,17 +106,25 @@ export default function YouScreen() {
 }
 
 const styles = StyleSheet.create({
+  topBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    borderBottomWidth: 1,
+  },
+  back: { fontSize: 28, fontWeight: '700', width: 32 },
+  topTitle: { fontSize: 16, fontWeight: '800' },
   content: {
     paddingHorizontal: 16,
-    paddingTop: 8,
+    paddingTop: 12,
     paddingBottom: 32,
   },
-  title: { fontSize: 26, fontWeight: '900' },
   subtitle: {
     fontSize: 14,
     fontWeight: '600',
-    marginTop: 4,
-    marginBottom: 20,
+    marginBottom: 16,
   },
   groupTitle: {
     fontSize: 15,

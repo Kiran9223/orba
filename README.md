@@ -96,7 +96,7 @@ Orba/
 │   │   ├── ai/       # expense categorization
 │   │   └── models/
 │   ├── alembic/
-│   ├── DEPLOY.md     # Railway deployment
+│   ├── DEPLOY.md     # → see root DEPLOYMENT.md
 │   └── .env.example
 │
 ├── mobile/           # Expo React Native app
@@ -229,7 +229,7 @@ Details: [ORBA_COMPLETE_PLAN.md](ORBA_COMPLETE_PLAN.md)
 
 ## Deployment
 
-Backend production deploy: [backend/DEPLOY.md](backend/DEPLOY.md) (Railway + env vars + migrations).
+Backend production deploy: [DEPLOYMENT.md](DEPLOYMENT.md) (Railway + Android/iPhone + migrations).
 
 ---
 

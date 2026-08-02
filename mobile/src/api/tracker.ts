@@ -25,8 +25,67 @@ export async function createCategory(payload: {
   return data;
 }
 
+export async function updateCategory(
+  id: string,
+  payload: Partial<{ name: string; icon: string; color: string }>,
+): Promise<CategoryResponse> {
+  const { data } = await client.patch<CategoryResponse>(`/api/v1/categories/${id}`, payload);
+  return data;
+}
+
 export async function deleteCategory(id: string): Promise<void> {
   await client.delete(`/api/v1/categories/${id}`);
+}
+
+// ─── Payment methods ─────────────────────────────────────────────────────────
+
+export interface PaymentMethodResponse {
+  id: string;
+  user_id: string;
+  name: string;
+  last_four: string | null;
+  color: string;
+  is_active: boolean;
+}
+
+export async function getPaymentMethods(options?: {
+  includeInactive?: boolean;
+}): Promise<PaymentMethodResponse[]> {
+  const { data } = await client.get<PaymentMethodResponse[]>('/api/v1/payment-methods', {
+    params: options?.includeInactive ? { include_inactive: true } : {},
+  });
+  return data;
+}
+
+export async function createPaymentMethod(payload: {
+  name: string;
+  last_four?: string;
+  color?: string;
+}): Promise<PaymentMethodResponse> {
+  const { data } = await client.post<PaymentMethodResponse>('/api/v1/payment-methods', payload);
+  return data;
+}
+
+export async function updatePaymentMethod(
+  id: string,
+  payload: Partial<{ name: string; last_four: string | null; color: string }>,
+): Promise<PaymentMethodResponse> {
+  const { data } = await client.patch<PaymentMethodResponse>(
+    `/api/v1/payment-methods/${id}`,
+    payload,
+  );
+  return data;
+}
+
+export async function deletePaymentMethod(id: string): Promise<void> {
+  await client.delete(`/api/v1/payment-methods/${id}`);
+}
+
+export async function restorePaymentMethod(id: string): Promise<PaymentMethodResponse> {
+  const { data } = await client.post<PaymentMethodResponse>(
+    `/api/v1/payment-methods/${id}/restore`,
+  );
+  return data;
 }
 
 // ─── Expense ─────────────────────────────────────────────────────────────────
@@ -35,6 +94,9 @@ export interface ExpenseResponse {
   id: string;
   user_id: string;
   category_id: string | null;
+  payment_method_id: string | null;
+  payment_method_name: string | null;
+  payment_method_last_four: string | null;
   amount: number;
   description: string;
   date: string;
@@ -48,6 +110,7 @@ export interface ExpenseCreate {
   description: string;
   date: string;
   category_id?: string;
+  payment_method_id?: string;
   note?: string;
   share_with_partner?: boolean;
 }
@@ -60,17 +123,36 @@ export async function createExpense(data: ExpenseCreate): Promise<ExpenseRespons
 export async function getExpenses(
   month: number,
   year: number,
-  categoryId?: string,
+  filters?: {
+    categoryId?: string;
+    paymentMethodId?: string;
+    withoutCard?: boolean;
+  },
 ): Promise<ExpenseResponse[]> {
   const { data } = await client.get<ExpenseResponse[]>('/api/v1/expenses', {
-    params: { month, year, ...(categoryId ? { category_id: categoryId } : {}) },
+    params: {
+      month,
+      year,
+      ...(filters?.categoryId ? { category_id: filters.categoryId } : {}),
+      ...(filters?.paymentMethodId ? { payment_method_id: filters.paymentMethodId } : {}),
+      ...(filters?.withoutCard ? { without_card: true } : {}),
+    },
   });
   return data;
 }
 
+export interface ExpenseUpdate {
+  amount?: number;
+  description?: string;
+  date?: string;
+  category_id?: string | null;
+  payment_method_id?: string | null;
+  note?: string | null;
+}
+
 export async function updateExpense(
   id: string,
-  payload: Partial<ExpenseCreate>,
+  payload: ExpenseUpdate,
 ): Promise<ExpenseResponse> {
   const { data } = await client.put<ExpenseResponse>(`/api/v1/expenses/${id}`, payload);
   return data;

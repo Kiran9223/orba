@@ -23,6 +23,8 @@ import ToonBadge from '../../components/ToonBadge';
 import ToonCard from '../../components/ToonCard';
 import { useTheme } from '../../theme';
 
+type PicksTab = 'today' | 'history';
+
 function formatPickDate(iso: string): string {
   const d = new Date(iso.includes('T') ? iso : `${iso}T12:00:00Z`);
   return d.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
@@ -34,6 +36,14 @@ function formatReturn(pct: number | null | undefined): string {
   }
   const sign = pct >= 0 ? '+' : '';
   return `${sign}${pct.toFixed(1)}%`;
+}
+
+function batchAvgReturn(batch: DailyPicksResponse): number | null {
+  const values = batch.picks
+    .map((p) => p.return_since_pick_pct)
+    .filter((r): r is number => r != null && Number.isFinite(r));
+  if (values.length === 0) return null;
+  return values.reduce((sum, r) => sum + r, 0) / values.length;
 }
 
 function PickCard({
@@ -124,19 +134,122 @@ function PickCard({
   );
 }
 
-function BatchSection({
+function HistoryPickItem({
+  pick,
+  showAiInsight,
+  onPress,
+}: {
+  pick: DailyPickItem;
+  showAiInsight: boolean;
+  onPress: () => void;
+}) {
+  const theme = useTheme();
+  const ret = pick.return_since_pick_pct;
+  const retColor =
+    ret == null ? theme.colors.muted : ret >= 0 ? theme.colors.income : theme.colors.expense;
+
+  return (
+    <View style={[styles.historyPickBlock, { borderTopColor: theme.colors.borderSoft }]}>
+      <TouchableOpacity onPress={onPress} activeOpacity={0.75} style={styles.compactRow}>
+        <ToonBadge label={`#${pick.rank}`} color={theme.colors.highlight} small />
+        <View style={styles.compactInfo}>
+          <Text style={[styles.compactSymbol, { color: theme.colors.text }]}>{pick.symbol}</Text>
+          {pick.company_name ? (
+            <Text style={[styles.compactCompany, { color: theme.colors.muted }]} numberOfLines={1}>
+              {pick.company_name}
+            </Text>
+          ) : null}
+        </View>
+        <Text style={[styles.compactReturn, { color: retColor }]}>{formatReturn(ret)}</Text>
+        <Text style={[styles.compactChevron, { color: theme.colors.muted }]}>›</Text>
+      </TouchableOpacity>
+      {pick.why_summary ? (
+        <View style={styles.historyInsightBlock}>
+          <Text style={[styles.whyLabel, { color: theme.colors.text }]}>Why this pick</Text>
+          <Text style={[styles.whyText, { color: theme.colors.muted }]}>{pick.why_summary}</Text>
+        </View>
+      ) : null}
+      {pick.rationale ? (
+        <View style={styles.historyInsightBlock}>
+          {showAiInsight ? (
+            <Text style={[styles.whyLabel, { color: theme.colors.text }]}>AI insight</Text>
+          ) : null}
+          <FormattedAnalysis
+            text={pick.rationale}
+            color={theme.colors.text}
+            muted={theme.colors.muted}
+          />
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
+function HistoryDayRow({
   batch,
-  isToday,
+  expanded,
+  onToggle,
   onOpenSymbol,
 }: {
   batch: DailyPicksResponse;
-  isToday: boolean;
+  expanded: boolean;
+  onToggle: () => void;
   onOpenSymbol: (symbol: string) => void;
 }) {
   const theme = useTheme();
-  const savedHint = isToday
-    ? 'Saved automatically for today'
-    : 'Saved snapshot · prices & picks frozen for this day';
+  const avg = batchAvgReturn(batch);
+  const avgColor =
+    avg == null ? theme.colors.muted : avg >= 0 ? theme.colors.income : theme.colors.expense;
+
+  return (
+    <ToonCard soft style={styles.historyDayCard}>
+      <TouchableOpacity onPress={onToggle} activeOpacity={0.85} style={styles.historyDayHeader}>
+        <View style={styles.historyDayLeft}>
+          <Text style={[styles.historyDayDate, { color: theme.colors.text }]}>
+            {formatPickDate(batch.pick_date)}
+          </Text>
+          <View style={styles.historyDayMeta}>
+            <ToonBadge label="Saved" color={theme.colors.muted} small />
+            {batch.ai_rationale ? (
+              <ToonBadge label="AI" color={theme.colors.ai} small />
+            ) : null}
+            <Text style={[styles.historyDayCount, { color: theme.colors.muted }]}>
+              {batch.picks.length} picks
+            </Text>
+          </View>
+        </View>
+        <View style={styles.historyDayRight}>
+          <Text style={[styles.historyDayAvgLabel, { color: theme.colors.muted }]}>Avg</Text>
+          <Text style={[styles.historyDayAvg, { color: avgColor }]}>{formatReturn(avg)}</Text>
+          <Text style={[styles.historyDayChevron, { color: theme.colors.muted }]}>
+            {expanded ? '▾' : '›'}
+          </Text>
+        </View>
+      </TouchableOpacity>
+      {expanded ? (
+        <View style={styles.historyDayBody}>
+          {batch.picks.map((pick) => (
+            <HistoryPickItem
+              key={`${batch.pick_date}-${pick.symbol}`}
+              pick={pick}
+              showAiInsight={batch.ai_rationale}
+              onPress={() => onOpenSymbol(pick.symbol)}
+            />
+          ))}
+        </View>
+      ) : null}
+    </ToonCard>
+  );
+}
+
+function TodaySection({
+  batch,
+  onOpenSymbol,
+}: {
+  batch: DailyPicksResponse;
+  onOpenSymbol: (symbol: string) => void;
+}) {
+  const theme = useTheme();
 
   return (
     <View style={styles.batchSection}>
@@ -144,21 +257,17 @@ function BatchSection({
         <Text style={[styles.batchDate, { color: theme.colors.text }]}>
           {formatPickDate(batch.pick_date)}
         </Text>
-        {isToday ? (
-          <ToonBadge label="Today" color={theme.colors.primary} />
-        ) : (
-          <ToonBadge label="Saved" color={theme.colors.muted} />
-        )}
-        {batch.ai_rationale && isToday ? (
-          <ToonBadge label="AI" color={theme.colors.ai} />
-        ) : null}
+        <ToonBadge label="Today" color={theme.colors.primary} />
+        {batch.ai_rationale ? <ToonBadge label="AI" color={theme.colors.ai} /> : null}
       </View>
-      <Text style={[styles.savedHint, { color: theme.colors.muted }]}>{savedHint}</Text>
+      <Text style={[styles.savedHint, { color: theme.colors.muted }]}>
+        Saved automatically for today
+      </Text>
       {batch.picks.map((pick) => (
         <PickCard
           key={`${batch.pick_date}-${pick.symbol}`}
           pick={pick}
-          showReturn={!isToday}
+          showReturn={false}
           showAiInsight={batch.ai_rationale}
           onPress={() => onOpenSymbol(pick.symbol)}
         />
@@ -170,8 +279,10 @@ function BatchSection({
 export default function DailyPicksScreen() {
   const theme = useTheme();
   const navigation = useNavigation();
+  const [tab, setTab] = useState<PicksTab>('today');
   const [today, setToday] = useState<DailyPicksResponse | null>(null);
   const [history, setHistory] = useState<DailyPicksResponse[]>([]);
+  const [expandedDate, setExpandedDate] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -220,7 +331,11 @@ export default function DailyPicksScreen() {
     });
   };
 
-  const todayKey = today?.pick_date;
+  const toggleDay = (pickDate: string) => {
+    setExpandedDate((prev) => (prev === pickDate ? null : pickDate));
+  };
+
+  const tabAccent = theme.colors.ai;
 
   return (
     <Screen>
@@ -233,11 +348,34 @@ export default function DailyPicksScreen() {
       </View>
 
       <Text style={[styles.subtitle, { color: theme.colors.muted }]}>
-        Top 5 from our daily screener (P/E, momentum, volume). Each day is saved automatically
-        so you can scroll back and see how picks performed.
+        {tab === 'today'
+          ? 'Top 5 from our daily screener — full detail and AI insight for today.'
+          : 'Past days saved for 30 days. Tap a day to expand picks, returns, and AI insight.'}
       </Text>
 
-      {loading && !today ? (
+      <View style={[styles.tabRow, { backgroundColor: theme.colors.surface }]}>
+        {(['today', 'history'] as const).map((t) => (
+          <TouchableOpacity
+            key={t}
+            onPress={() => setTab(t)}
+            style={[
+              styles.tabBtn,
+              tab === t && { borderBottomWidth: 2.5, borderBottomColor: tabAccent },
+            ]}
+          >
+            <Text
+              style={[
+                styles.tabLabel,
+                { color: tab === t ? tabAccent : theme.colors.muted },
+              ]}
+            >
+              {t === 'today' ? 'Today' : 'History'}
+            </Text>
+          </TouchableOpacity>
+        ))}
+      </View>
+
+      {loading && !today && tab === 'today' ? (
         <View style={styles.center}>
           <ActivityIndicator color={theme.colors.primary} size="large" />
           <Text style={[styles.loadingHint, { color: theme.colors.muted }]}>
@@ -256,41 +394,36 @@ export default function DailyPicksScreen() {
             <Text style={[styles.error, { color: theme.colors.expense }]}>{error}</Text>
           ) : null}
 
-          {today && today.picks.length > 0 ? (
-            <BatchSection
-              batch={today}
-              isToday
-              onOpenSymbol={openStock}
-            />
-          ) : today && !loading ? (
-            <Text style={[styles.empty, { color: theme.colors.muted }]}>
-              No picks generated yet. Pull to refresh.
-            </Text>
-          ) : null}
-
-          <View style={styles.historyBlock}>
-            <Text style={[styles.historyTitle, { color: theme.colors.text }]}>
-              Saved by day
-            </Text>
-            <Text style={[styles.historySub, { color: theme.colors.muted }]}>
-              Past lists stay in Orba for 30 days with return since each pick day.
-            </Text>
-            {history.length > 0 ? (
-              history.map((batch) => (
-                <BatchSection
+          {tab === 'today' ? (
+            today && today.picks.length > 0 ? (
+              <TodaySection batch={today} onOpenSymbol={openStock} />
+            ) : today && !loading ? (
+              <Text style={[styles.empty, { color: theme.colors.muted }]}>
+                No picks generated yet. Pull to refresh.
+              </Text>
+            ) : null
+          ) : loading && history.length === 0 ? (
+            <View style={styles.historyLoading}>
+              <ActivityIndicator color={theme.colors.primary} />
+            </View>
+          ) : history.length > 0 ? (
+            <View style={styles.historyList}>
+              {history.map((batch) => (
+                <HistoryDayRow
                   key={batch.pick_date}
                   batch={batch}
-                  isToday={batch.pick_date === todayKey}
+                  expanded={expandedDate === batch.pick_date}
+                  onToggle={() => toggleDay(batch.pick_date)}
                   onOpenSymbol={openStock}
                 />
-              ))
-            ) : (
-              <Text style={[styles.historyEmpty, { color: theme.colors.muted }]}>
-                No past days yet. Open Daily picks again tomorrow and earlier lists will show
-                here.
-              </Text>
-            )}
-          </View>
+              ))}
+            </View>
+          ) : (
+            <Text style={[styles.historyEmpty, { color: theme.colors.muted }]}>
+              No past days yet. Check back tomorrow — each day's picks are saved
+              automatically.
+            </Text>
+          )}
         </ScrollView>
       )}
     </Screen>
@@ -310,17 +443,27 @@ const styles = StyleSheet.create({
   backSpacer: { minWidth: 64 },
   subtitle: {
     paddingHorizontal: 16,
-    marginBottom: 12,
+    marginBottom: 10,
     fontSize: 13,
     fontWeight: '600',
     lineHeight: 18,
   },
+  tabRow: {
+    flexDirection: 'row',
+    marginHorizontal: 16,
+    marginBottom: 12,
+    borderRadius: 12,
+    overflow: 'hidden',
+  },
+  tabBtn: { flex: 1, alignItems: 'center', paddingVertical: 12 },
+  tabLabel: { fontSize: 15, fontWeight: '800' },
   scroll: { paddingHorizontal: 16, paddingBottom: 32 },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 12 },
-  loadingHint: { fontSize: 14, fontWeight: '600' },
+  loadingHint: { fontSize: 14, fontWeight: '600', textAlign: 'center', paddingHorizontal: 24 },
+  historyLoading: { paddingVertical: 32, alignItems: 'center' },
   error: { marginBottom: 12, fontSize: 14, fontWeight: '600' },
   empty: { textAlign: 'center', fontSize: 14, fontWeight: '600', paddingVertical: 24 },
-  batchSection: { marginBottom: 16, gap: 10 },
+  batchSection: { gap: 10 },
   batchHeader: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -329,10 +472,50 @@ const styles = StyleSheet.create({
   },
   batchDate: { fontSize: 16, fontWeight: '800' },
   savedHint: { fontSize: 11, fontWeight: '600', marginBottom: 6 },
-  historyBlock: { marginTop: 16, gap: 8 },
-  historyTitle: { fontSize: 15, fontWeight: '800' },
-  historySub: { fontSize: 12, fontWeight: '600', lineHeight: 17, marginBottom: 8 },
-  historyEmpty: { fontSize: 13, fontWeight: '600', lineHeight: 18, marginBottom: 8 },
+  historyList: { gap: 10 },
+  historyEmpty: {
+    fontSize: 13,
+    fontWeight: '600',
+    lineHeight: 18,
+    textAlign: 'center',
+    paddingVertical: 24,
+  },
+  historyDayCard: { padding: 0, overflow: 'hidden' },
+  historyDayHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    gap: 12,
+  },
+  historyDayLeft: { flex: 1, gap: 6 },
+  historyDayDate: { fontSize: 15, fontWeight: '800' },
+  historyDayMeta: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  historyDayCount: { fontSize: 11, fontWeight: '600' },
+  historyDayRight: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  historyDayAvgLabel: { fontSize: 10, fontWeight: '700', textTransform: 'uppercase' },
+  historyDayAvg: { fontSize: 15, fontWeight: '900', minWidth: 52, textAlign: 'right' },
+  historyDayChevron: { fontSize: 18, fontWeight: '700', width: 16, textAlign: 'center' },
+  historyDayBody: { paddingBottom: 8 },
+  historyPickBlock: { borderTopWidth: 1 },
+  historyInsightBlock: {
+    paddingHorizontal: 14,
+    paddingBottom: 10,
+    gap: 4,
+  },
+  compactRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    gap: 10,
+  },
+  compactInfo: { flex: 1, gap: 1 },
+  compactSymbol: { fontSize: 14, fontWeight: '800' },
+  compactCompany: { fontSize: 11, fontWeight: '600' },
+  compactReturn: { fontSize: 13, fontWeight: '800' },
+  compactChevron: { fontSize: 18, fontWeight: '700' },
   pickCard: { gap: 10 },
   pickHeader: { gap: 6 },
   pickTitleRow: {

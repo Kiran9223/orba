@@ -1,7 +1,9 @@
 import DateTimePicker from '@react-native-community/datetimepicker';
-import React, { useEffect, useState } from 'react';
+import { useFocusEffect } from '@react-navigation/native';
+import React, { useCallback, useState } from 'react';
 import {
   Alert,
+  Platform,
   ScrollView,
   StyleSheet,
   Text,
@@ -12,9 +14,11 @@ import {
 import { getCoupleStatus } from '../../api/couple';
 import {
   CategoryResponse,
+  PaymentMethodResponse,
   createExpense,
   createIncome,
   getCategories,
+  getPaymentMethods,
 } from '../../api/tracker';
 import { getApiErrorMessage } from '../../api/errors';
 import CategoryChip from '../../components/CategoryChip';
@@ -36,17 +40,22 @@ export default function AddExpenseModal({ navigation }: any) {
   const [date, setDate] = useState(new Date());
   const [showDatePicker, setShowDatePicker] = useState(false);
   const [selectedCatId, setSelectedCatId] = useState<string | null>(null);
+  const [selectedCardId, setSelectedCardId] = useState<string | null>(null);
   const [categories, setCategories] = useState<CategoryResponse[]>([]);
+  const [paymentMethods, setPaymentMethods] = useState<PaymentMethodResponse[]>([]);
   const [loading, setLoading] = useState(false);
   const [canShare, setCanShare] = useState(false);
   const [shareWithPartner, setShareWithPartner] = useState(false);
 
-  useEffect(() => {
-    getCategories().then(setCategories).catch(() => {});
-    getCoupleStatus()
-      .then((s) => setCanShare(s.status === 'active' && !!s.partner))
-      .catch(() => setCanShare(false));
-  }, []);
+  useFocusEffect(
+    useCallback(() => {
+      getCategories().then(setCategories).catch(() => {});
+      getPaymentMethods().then(setPaymentMethods).catch(() => {});
+      getCoupleStatus()
+        .then((s) => setCanShare(s.status === 'active' && !!s.partner))
+        .catch(() => setCanShare(false));
+    }, []),
+  );
 
   const formatDate = (d: Date) =>
     d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
@@ -71,6 +80,7 @@ export default function AddExpenseModal({ navigation }: any) {
           description: description.trim() || 'Income',
           date: formatISODate(date),
           ...(selectedCatId ? { category_id: selectedCatId } : {}),
+          ...(selectedCardId ? { payment_method_id: selectedCardId } : {}),
           ...(note.trim() ? { note: note.trim() } : {}),
           ...(shareWithPartner ? { share_with_partner: true } : {}),
         });
@@ -158,7 +168,15 @@ export default function AddExpenseModal({ navigation }: any) {
           {/* Category (expense only) */}
           {tab === 'expense' && (
             <View style={styles.catSection}>
-              <Text style={[styles.sectionLabel, { color: theme.colors.muted }]}>Category</Text>
+              <View style={styles.sectionHeader}>
+                <Text style={[styles.sectionLabel, { color: theme.colors.muted }]}>Category</Text>
+                <TouchableOpacity
+                  onPress={() => navigation.navigate('Categories')}
+                  hitSlop={8}
+                >
+                  <Text style={[styles.manageLink, { color: theme.colors.primary }]}>Manage</Text>
+                </TouchableOpacity>
+              </View>
               <ScrollView
                 horizontal
                 showsHorizontalScrollIndicator={false}
@@ -187,6 +205,50 @@ export default function AddExpenseModal({ navigation }: any) {
                   />
                 )}
               </ScrollView>
+            </View>
+          )}
+
+          {tab === 'expense' && (
+            <View style={styles.catSection}>
+              <View style={styles.sectionHeader}>
+                <Text style={[styles.sectionLabel, { color: theme.colors.muted }]}>Card</Text>
+                <TouchableOpacity
+                  onPress={() => navigation.navigate('PaymentMethods')}
+                  hitSlop={8}
+                >
+                  <Text style={[styles.manageLink, { color: theme.colors.primary }]}>Manage</Text>
+                </TouchableOpacity>
+              </View>
+              {paymentMethods.length === 0 ? (
+                <Text style={[styles.cardHint, { color: theme.colors.muted }]}>
+                  Optional — add cards under You → Cards
+                </Text>
+              ) : (
+                <ScrollView
+                  horizontal
+                  showsHorizontalScrollIndicator={false}
+                  contentContainerStyle={styles.catRow}
+                >
+                  {paymentMethods.map((card) => {
+                    const label = card.last_four
+                      ? `${card.name} · ${card.last_four}`
+                      : card.name;
+                    return (
+                      <CategoryChip
+                        key={card.id}
+                        label={label}
+                        icon="credit-card"
+                        color={card.color}
+                        selected={selectedCardId === card.id}
+                        compact
+                        onPress={() =>
+                          setSelectedCardId(selectedCardId === card.id ? null : card.id)
+                        }
+                      />
+                    );
+                  })}
+                </ScrollView>
+              )}
             </View>
           )}
 
@@ -269,7 +331,14 @@ const styles = StyleSheet.create({
   amountWrap: { alignItems: 'center', paddingVertical: 8 },
   amountInput: { fontSize: 52, fontWeight: '900', textAlign: 'center', minWidth: 200 },
   catSection: { gap: 8 },
+  sectionHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
   sectionLabel: { fontSize: 12, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 0.8 },
+  manageLink: { fontSize: 12, fontWeight: '800' },
+  cardHint: { fontSize: 13, fontWeight: '600' },
   catRow: { gap: 8, paddingRight: 8 },
   shareRow: {
     flexDirection: 'row',

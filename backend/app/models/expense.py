@@ -4,7 +4,7 @@ from decimal import Decimal
 
 from sqlalchemy import Boolean, Date, DateTime, ForeignKey, Numeric, String, func
 from sqlalchemy.dialects.postgresql import UUID
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.models.base import Base
 
@@ -27,6 +27,11 @@ class Expense(Base):
         ForeignKey("categories.id", ondelete="SET NULL"),
         nullable=True,
     )
+    payment_method_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("payment_methods.id", ondelete="SET NULL"),
+        nullable=True,
+    )
     amount: Mapped[Decimal] = mapped_column(Numeric(10, 2), nullable=False)
     description: Mapped[str] = mapped_column(String, nullable=False)
     note: Mapped[str | None] = mapped_column(String, nullable=True)
@@ -42,4 +47,8 @@ class Expense(Base):
         server_default=func.now(),
         onupdate=func.now(),
         nullable=False,
+    )
+
+    payment_method: Mapped["PaymentMethod | None"] = relationship(
+        "PaymentMethod", lazy="selectin"
     )

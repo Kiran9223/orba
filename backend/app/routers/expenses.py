@@ -25,10 +25,20 @@ async def get_expenses(
     month: int = Query(..., ge=1, le=12),
     year: int = Query(..., ge=2000),
     category_id: uuid.UUID | None = Query(default=None),
+    payment_method_id: uuid.UUID | None = Query(default=None),
+    without_card: bool = Query(default=False),
     db: AsyncSession = Depends(get_db),
     user_id: str = Depends(get_current_user),
 ) -> list[ExpenseResponse]:
-    return await expense_service.get_expenses(db, user_id, month, year, category_id)
+    return await expense_service.get_expenses(
+        db,
+        user_id,
+        month,
+        year,
+        category_id,
+        payment_method_id,
+        without_card,
+    )
 
 
 @router.post("/detect-recurring", response_model=list[ExpenseResponse])

@@ -49,7 +49,12 @@ import {
   isInviteExpired,
 } from '../../utils/inviteExpiry';
 
-export default function CoupleModeScreen() {
+type Props = {
+  /** True when shown as the bottom-tab root (no back button). */
+  isTabRoot?: boolean;
+};
+
+export default function CoupleModeScreen({ isTabRoot = false }: Props) {
   const theme = useTheme();
   const navigation = useNavigation();
   const hasLoadedRef = useRef(false);
@@ -211,10 +216,16 @@ export default function CoupleModeScreen() {
   return (
     <Screen>
       <View style={styles.topBar}>
-        <TouchableOpacity onPress={() => navigation.goBack()}>
-          <Text style={[styles.back, { color: theme.colors.primary }]}>← Back</Text>
-        </TouchableOpacity>
-        <Text style={[styles.title, { color: theme.colors.text }]}>Couple mode</Text>
+        {isTabRoot ? (
+          <View style={styles.backSpacer} />
+        ) : (
+          <TouchableOpacity onPress={() => navigation.goBack()}>
+            <Text style={[styles.back, { color: theme.colors.primary }]}>← Back</Text>
+          </TouchableOpacity>
+        )}
+        <Text style={[styles.title, { color: theme.colors.text }]}>
+          {isTabRoot ? 'Us' : 'Couple mode'}
+        </Text>
         <View style={styles.backSpacer} />
       </View>
 

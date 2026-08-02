@@ -31,6 +31,7 @@ import { openDailyPicks } from '../../navigation/openDailyPicks';
 import { openFinancialChat } from '../../navigation/openFinancialChat';
 import { openPlan } from '../../navigation/openPlan';
 import { openSummary } from '../../navigation/openSummary';
+import { openSettings } from '../../navigation/openCoupleMode';
 import { useAuth } from '../../store/authStore';
 import { useTheme } from '../../theme';
 
@@ -128,7 +129,7 @@ export default function DashboardScreen({ navigation }: Props) {
         showsVerticalScrollIndicator={false}
       >
         <View style={styles.headerRow}>
-          <View>
+          <View style={styles.headerText}>
             <Text style={[styles.greeting, { color: theme.colors.text }]}>
               Hey {displayName} 👋
             </Text>
@@ -136,6 +137,21 @@ export default function DashboardScreen({ navigation }: Props) {
               Your financial orbit
             </Text>
           </View>
+          <TouchableOpacity
+            onPress={() => openSettings(navigation)}
+            style={[
+              styles.settingsBtn,
+              {
+                backgroundColor: theme.colors.card,
+                borderColor: theme.colors.borderSoft,
+              },
+            ]}
+            accessibilityRole="button"
+            accessibilityLabel="Settings"
+            hitSlop={8}
+          >
+            <Text style={styles.settingsIcon}>⚙️</Text>
+          </TouchableOpacity>
         </View>
 
         <TouchableOpacity activeOpacity={0.9} onPress={goWealthTab}>
@@ -278,7 +294,25 @@ export default function DashboardScreen({ navigation }: Props) {
 const styles = StyleSheet.create({
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   scroll: { paddingHorizontal: 16, paddingBottom: 32 },
-  headerRow: { paddingTop: 8, paddingBottom: 12 },
+  headerRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    justifyContent: 'space-between',
+    paddingTop: 8,
+    paddingBottom: 12,
+    gap: 12,
+  },
+  headerText: { flex: 1 },
+  settingsBtn: {
+    width: 44,
+    height: 44,
+    borderRadius: 14,
+    borderWidth: 1.5,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: 2,
+  },
+  settingsIcon: { fontSize: 22 },
   greeting: { fontSize: 22, fontWeight: '900' },
   tagline: { fontSize: 13, fontWeight: '600', marginTop: 2 },
   heroCard: { marginBottom: 14 },

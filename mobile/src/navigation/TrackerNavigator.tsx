@@ -1,5 +1,6 @@
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { createStackNavigator } from '@react-navigation/stack';
+import { Ionicons } from '@expo/vector-icons';
 import React from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import AddExpenseModal from '../screens/tracker/AddExpenseModal';
@@ -11,12 +12,16 @@ import WealthScreen from '../screens/wealth/WealthScreen';
 import HoldingDetailScreen from '../screens/wealth/HoldingDetailScreen';
 import AddHoldingModal from '../screens/portfolio/AddHoldingModal';
 import TradeHoldingModal from '../screens/portfolio/TradeHoldingModal';
-import YouScreen from '../screens/you/YouScreen';
+import SettingsScreen from '../screens/you/SettingsScreen';
 import AnalyzerHomeScreen from '../screens/grow/AnalyzerHomeScreen';
 import DailyPicksScreen from '../screens/grow/DailyPicksScreen';
 import FinancialChatScreen from '../screens/grow/FinancialChatScreen';
 import CoupleModeScreen from '../screens/couple/CoupleModeScreen';
+import PaymentMethodsScreen from '../screens/tracker/PaymentMethodsScreen';
+import CategoriesScreen from '../screens/tracker/CategoriesScreen';
+import EditExpenseModal from '../screens/tracker/EditExpenseModal';
 import StockDetailScreen from '../screens/grow/StockDetailScreen';
+import { ExpenseResponse } from '../api/tracker';
 import { useTheme } from '../theme';
 
 export type TrackerTabParamList = {
@@ -24,11 +29,12 @@ export type TrackerTabParamList = {
   Spend: undefined;
   AddExpense: undefined;
   Wealth: undefined;
-  You: undefined;
+  Us: undefined;
 };
 
 export type TrackerStackParamList = {
   Tabs: undefined;
+  Settings: undefined;
   AddExpenseModal: undefined;
   AddHoldingModal: undefined;
   TradeHolding: {
@@ -43,12 +49,26 @@ export type TrackerStackParamList = {
   AnalyzerHome: undefined;
   DailyPicks: undefined;
   FinancialChat: undefined;
-  CoupleMode: undefined;
+  PaymentMethods: undefined;
+  Categories: undefined;
+  EditExpenseModal: { expense: ExpenseResponse };
   StockDetail: { symbol: string };
 };
 
 const Tab = createBottomTabNavigator<TrackerTabParamList>();
 const Stack = createStackNavigator<TrackerStackParamList>();
+
+function UsTabScreen() {
+  return <CoupleModeScreen isTabRoot />;
+}
+
+type IoniconName = React.ComponentProps<typeof Ionicons>['name'];
+
+function tabIcon(outline: IoniconName, filled: IoniconName) {
+  return ({ color, focused }: { color: string; focused: boolean }) => (
+    <Ionicons name={focused ? filled : outline} size={22} color={color} />
+  );
+}
 
 function CenterAddTabButton({
   onPress,
@@ -113,7 +133,7 @@ function TabNavigator() {
         component={DashboardScreen}
         options={{
           tabBarLabel: 'Pulse',
-          tabBarIcon: ({ color }) => <Text style={[styles.tabIcon, { color }]}>◎</Text>,
+          tabBarIcon: tabIcon('pulse-outline', 'pulse'),
         }}
       />
       <Tab.Screen
@@ -121,7 +141,7 @@ function TabNavigator() {
         component={ExpenseListScreen}
         options={{
           tabBarLabel: 'Spend',
-          tabBarIcon: ({ color }) => <Text style={[styles.tabIcon, { color }]}>↔</Text>,
+          tabBarIcon: tabIcon('wallet-outline', 'wallet'),
         }}
       />
       <Tab.Screen
@@ -144,15 +164,16 @@ function TabNavigator() {
         component={WealthScreen}
         options={{
           tabBarLabel: 'Wealth',
-          tabBarIcon: ({ color }) => <Text style={[styles.tabIcon, { color }]}>◆</Text>,
+          tabBarIcon: tabIcon('trending-up-outline', 'trending-up'),
         }}
       />
       <Tab.Screen
-        name="You"
-        component={YouScreen}
+        name="Us"
+        component={UsTabScreen}
         options={{
-          tabBarLabel: 'You',
-          tabBarIcon: ({ color }) => <Text style={[styles.tabIcon, { color }]}>○</Text>,
+          tabBarLabel: 'Us',
+          tabBarActiveTintColor: theme.colors.couple,
+          tabBarIcon: tabIcon('heart-outline', 'heart'),
         }}
       />
     </Tab.Navigator>
@@ -163,6 +184,11 @@ export default function TrackerNavigator() {
   return (
     <Stack.Navigator screenOptions={{ headerShown: false }}>
       <Stack.Screen name="Tabs" component={TabNavigator} />
+      <Stack.Screen
+        name="Settings"
+        component={SettingsScreen}
+        options={{ presentation: 'card' }}
+      />
       <Stack.Screen
         name="AddExpenseModal"
         component={AddExpenseModal}
@@ -209,9 +235,19 @@ export default function TrackerNavigator() {
         options={{ presentation: 'card' }}
       />
       <Stack.Screen
-        name="CoupleMode"
-        component={CoupleModeScreen}
+        name="PaymentMethods"
+        component={PaymentMethodsScreen}
         options={{ presentation: 'card' }}
+      />
+      <Stack.Screen
+        name="Categories"
+        component={CategoriesScreen}
+        options={{ presentation: 'card' }}
+      />
+      <Stack.Screen
+        name="EditExpenseModal"
+        component={EditExpenseModal}
+        options={{ presentation: 'modal' }}
       />
       <Stack.Screen
         name="StockDetail"
@@ -223,9 +259,6 @@ export default function TrackerNavigator() {
 }
 
 const styles = StyleSheet.create({
-  tabIcon: {
-    fontSize: 20,
-  },
   centerTabSlot: {
     flex: 1,
     justifyContent: 'center',
